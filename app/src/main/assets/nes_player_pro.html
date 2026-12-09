@@ -1,0 +1,4103 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#111111" />
+  <title>NES Player Pro</title>
+
+  <!-- Local bundled JSNES Real NES Emulator Core (0ms offline load + CDN fallback) -->
+  <script defer src="jsnes.min.js"
+          onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/jsnes@1.2.1/dist/jsnes.min.js';"></script>
+
+  <style>
+    /* Pre-compiled Tailwind CSS utility palette (#E60012, #111111, grays) for instant 0ms first paint */
+    :root {
+      --nes-red: #E60012;
+      --nes-red-dark: #A5000C;
+      --nes-bg: #111111;
+      --nes-panel: #1B1B1F;
+      --nes-card: #25252B;
+      --nes-border: #34343D;
+    }
+
+    *, ::before, ::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      border-width: 0;
+      border-style: solid;
+      border-color: #34343D;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #111111;
+      color: #F3F4F6;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overscroll-behavior: none;
+      line-height: 1.5;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+    button, input { font-family: inherit; font-size: 100%; color: inherit; margin: 0; padding: 0; }
+    button { background-color: transparent; cursor: pointer; }
+    img { display: block; max-width: 100%; }
+
+    .hidden { display: none !important; }
+    .flex { display: flex; }
+    .inline-flex { display: inline-flex; }
+    .grid { display: grid; }
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .flex-1 { flex: 1 1 0%; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .items-center { align-items: center; }
+    .justify-center { justify-content: center; }
+    .justify-between { justify-content: space-between; }
+    .shrink-0 { flex-shrink: 0; }
+    .min-w-0 { min-width: 0; }
+    .relative { position: relative; }
+    .absolute { position: absolute; }
+    .inset-0 { inset: 0; }
+    .bottom-2 { bottom: 0.5rem; }
+    .left-1\/2 { left: 50%; }
+    .-translate-x-1\/2 { transform: translateX(-50%); }
+    .z-10 { z-index: 10; }
+    .z-20 { z-index: 20; }
+    .pointer-events-none { pointer-events: none; }
+    .cursor-pointer { cursor: pointer; }
+    .overflow-y-auto { overflow-y: auto; }
+    .object-cover { object-fit: cover; }
+
+    .w-full { width: 100%; }
+    .w-12 { width: 3rem; }
+    .w-4 { width: 1rem; }
+    .w-2\.5 { width: 0.625rem; }
+    .h-12 { height: 3rem; }
+    .h-11 { height: 2.75rem; }
+    .h-4 { height: 1rem; }
+    .h-2\.5 { height: 0.625rem; }
+    .max-h-48 { max-height: 12rem; }
+    .max-w-xs { max-width: 20rem; }
+    .max-w-\[130px\] { max-width: 130px; }
+    .max-w-\[160px\] { max-width: 160px; }
+    .max-w-\[170px\] { max-width: 170px; }
+    .max-w-\[260px\] { max-width: 260px; }
+    .max-w-\[280px\] { max-width: 280px; }
+
+    .gap-1 { gap: 0.25rem; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-2\.5 { gap: 0.625rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-4 { gap: 1rem; }
+
+    .space-y-1 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.25rem; }
+    .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.375rem; }
+    .space-y-2 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem; }
+    .space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.75rem; }
+    .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; }
+
+    .p-2 { padding: 0.5rem; }
+    .p-2\.5 { padding: 0.625rem; }
+    .p-3 { padding: 0.75rem; }
+    .p-4 { padding: 1rem; }
+    .px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
+    .px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .py-0\.2 { padding-top: 1px; padding-bottom: 1px; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+    .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .pt-1 { padding-top: 0.25rem; }
+    .pt-2\.5 { padding-top: 0.625rem; }
+    .pr-0\.5 { padding-right: 0.125rem; }
+    .pr-2 { padding-right: 0.5rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .mb-1\.5 { margin-bottom: 0.375rem; }
+    .mb-2 { margin-bottom: 0.5rem; }
+    .mb-2\.5 { margin-bottom: 0.625rem; }
+    .mb-3 { margin-bottom: 0.75rem; }
+    .mt-0\.5 { margin-top: 0.125rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-1\.5 { margin-top: 0.375rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .mt-3 { margin-top: 0.75rem; }
+
+    .text-\[10px\] { font-size: 10px; line-height: 14px; }
+    .text-\[11px\] { font-size: 11px; line-height: 15px; }
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .font-extrabold { font-weight: 800; }
+    .font-black { font-weight: 900; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+    .tracking-tight { letter-spacing: -0.025em; }
+    .tracking-wide { letter-spacing: 0.025em; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .tracking-widest { letter-spacing: 0.1em; }
+    .leading-relaxed { line-height: 1.625; }
+    .uppercase { text-transform: uppercase; }
+    .text-center { text-align: center; }
+    .text-left { text-align: left; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .whitespace-nowrap { white-space: nowrap; }
+
+    .text-white { color: #FFFFFF; }
+    .text-gray-100 { color: #F3F4F6; }
+    .text-gray-200 { color: #E5E7EB; }
+    .text-gray-300 { color: #D1D5DB; }
+    .text-gray-400 { color: #9CA3AF; }
+    .text-gray-500 { color: #6B7280; }
+    .text-emerald-300 { color: #6EE7B7; }
+    .text-emerald-400 { color: #34D399; }
+    .text-amber-300 { color: #FCD34D; }
+    .text-amber-400 { color: #FBBF24; }
+    .text-red-200 { color: #FECACA; }
+    .text-red-300 { color: #FCA5A5; }
+    .text-red-400 { color: #F87171; }
+    .text-indigo-200 { color: #C7D2FE; }
+    .hover\:text-red-300:hover { color: #FCA5A5; }
+
+    .bg-\[\#111\] { background-color: #111111; }
+    .bg-\[\#121216\] { background-color: #121216; }
+    .bg-\[\#121216\]\/95 { background-color: rgba(18, 18, 22, 0.95); }
+    .bg-\[\#141418\] { background-color: #141418; }
+    .bg-\[\#151519\] { background-color: #151519; }
+    .bg-\[\#16161B\] { background-color: #16161B; }
+    .bg-\[\#202026\] { background-color: #202026; }
+    .bg-\[\#202027\] { background-color: #202027; }
+    .bg-\[\#24242C\] { background-color: #24242C; }
+    .bg-\[\#25252C\] { background-color: #25252C; }
+    .bg-\[\#27272E\] { background-color: #27272E; }
+    .bg-\[\#27272F\] { background-color: #27272F; }
+    .bg-\[\#272730\] { background-color: #272730; }
+    .bg-\[\#2A2A32\] { background-color: #2A2A32; }
+    .bg-\[\#2B2B33\] { background-color: #2B2B33; }
+    .bg-\[\#2B2B35\] { background-color: #2B2B35; }
+    .bg-\[\#E60012\] { background-color: #E60012; }
+    .bg-black\/70 { background-color: rgba(0, 0, 0, 0.70); }
+    .bg-black\/85 { background-color: rgba(0, 0, 0, 0.85); }
+    .bg-emerald-600 { background-color: #059669; }
+    .bg-indigo-900\/70 { background-color: rgba(49, 46, 129, 0.70); }
+    .bg-red-950\/60 { background-color: rgba(69, 10, 10, 0.60); }
+    .bg-red-950\/70 { background-color: rgba(69, 10, 10, 0.70); }
+
+    .hover\:bg-\[\#2B2B33\]:hover { background-color: #2B2B33; }
+    .hover\:bg-\[\#32323D\]:hover { background-color: #32323D; }
+    .hover\:bg-\[\#33333C\]:hover { background-color: #33333C; }
+    .hover\:bg-\[\#383845\]:hover { background-color: #383845; }
+    .hover\:bg-\[\#B8000E\]:hover { background-color: #B8000E; }
+    .hover\:bg-\[\#E60012\]:hover { background-color: #E60012; }
+    .hover\:bg-emerald-500:hover { background-color: #10B981; }
+    .hover\:bg-red-900\/70:hover { background-color: rgba(127, 29, 29, 0.70); }
+
+    .border { border-width: 1px; border-style: solid; }
+    .border-t { border-top-width: 1px; border-style: solid; }
+    .border-b { border-bottom-width: 1px; border-style: solid; }
+    .border-\[\#2A2A32\] { border-color: #2A2A32; }
+    .border-\[\#2C2C35\] { border-color: #2C2C35; }
+    .border-\[\#2D2D36\] { border-color: #2D2D36; }
+    .border-\[\#2D2D37\] { border-color: #2D2D37; }
+    .border-\[\#2E2E37\] { border-color: #2E2E37; }
+    .border-\[\#2E2E38\] { border-color: #2E2E38; }
+    .border-\[\#2F2F39\] { border-color: #2F2F39; }
+    .border-\[\#30303A\] { border-color: #30303A; }
+    .border-\[\#32323A\] { border-color: #32323A; }
+    .border-\[\#32323C\] { border-color: #32323C; }
+    .border-\[\#34343D\] { border-color: #34343D; }
+    .border-\[\#34343F\] { border-color: #34343F; }
+    .border-\[\#383844\] { border-color: #383844; }
+    .border-\[\#3A3A45\] { border-color: #3A3A45; }
+    .border-\[\#3B3B46\] { border-color: #3B3B46; }
+    .border-\[\#3D3D47\] { border-color: #3D3D47; }
+    .border-\[\#3E3E4A\] { border-color: #3E3E4A; }
+    .border-\[\#42424E\] { border-color: #42424E; }
+    .border-\[\#424250\] { border-color: #424250; }
+    .border-\[\#444452\] { border-color: #444452; }
+    .border-\[\#444\] { border-color: #444444; }
+    .border-\[\#E60012\] { border-color: #E60012; }
+    .border-\[\#E60012\]\/80 { border-color: rgba(230, 0, 18, 0.80); }
+    .border-\[\#FCA5A5\] { border-color: #FCA5A5; }
+    .border-amber-400 { border-color: #FBBF24; }
+    .border-indigo-500\/60 { border-color: rgba(99, 102, 241, 0.60); }
+    .border-red-500\/70 { border-color: rgba(239, 68, 68, 0.70); }
+    .border-red-700\/50 { border-color: rgba(185, 28, 28, 0.50); }
+
+    .rounded { border-radius: 0.25rem; }
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .rounded-full { border-radius: 9999px; }
+    .shadow { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25), 0 1px 2px rgba(0, 0, 0, 0.16); }
+    .shadow-lg { box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.35), 0 4px 6px -4px rgba(0, 0, 0, 0.25); }
+
+    .active\:scale-95:active { transform: scale(0.95); }
+    .disabled\:opacity-40:disabled { opacity: 0.4; cursor: default; }
+    .focus\:outline-none:focus { outline: 2px solid transparent; outline-offset: 2px; }
+    .focus\:border-\[\#E60012\]:focus { border-color: #E60012; }
+    .focus\:border-amber-400:focus { border-color: #FBBF24; }
+    .accent-\[\#E60012\] { accent-color: #E60012; }
+    .accent-amber-400 { accent-color: #FBBF24; }
+
+    @media (min-width: 640px) {
+      .sm\:inline-block { display: inline-block; }
+      .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sm\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .sm\:text-base { font-size: 1rem; line-height: 1.5rem; }
+      .sm\:text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+    }
+
+    .font-pixel {
+      font-family: "Courier New", Courier, monospace;
+      letter-spacing: 0.04em;
+    }
+
+    /* Main no-scroll app shell */
+    #app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #1d1d22 0%, #111111 72%);
+    }
+
+    /* Top Bar */
+    #top-bar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 10px;
+      background: #16161A;
+      border-bottom: 2px solid #2A2A32;
+      z-index: 20;
+    }
+
+    /* Play workspace adapts smoothly between Portrait & Landscape */
+    #play-workspace {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: space-between;
+      padding: 6px 8px 8px;
+      gap: 6px;
+      overflow: hidden;
+    }
+
+    /* Screen Container */
+    #screen-stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    #tv-bezel {
+      position: relative;
+      height: 100%;
+      max-height: 100%;
+      max-width: 100%;
+      aspect-ratio: 256 / 240;
+      background: #070709;
+      border: 3px solid #2D2D35;
+      border-radius: 10px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75), inset 0 0 0 2px #1B1B20;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @media (max-aspect-ratio: 256/240) {
+      #tv-bezel {
+        width: 100%;
+        height: auto;
+      }
+    }
+
+    #nes-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #000000;
+    }
+
+    /* Video Filters */
+    .filter-pixel {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .filter-smooth {
+      image-rendering: auto;
+      filter: contrast(1.04) saturate(1.06);
+    }
+    .filter-crt {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      filter: contrast(1.1) saturate(1.12) brightness(1.04);
+    }
+
+    #crt-overlay {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(0, 0, 0, 0) 0px,
+          rgba(0, 0, 0, 0) 1px,
+          rgba(0, 0, 0, 0.38) 2px,
+          rgba(0, 0, 0, 0.38) 3px
+        ),
+        radial-gradient(circle at center, transparent 58%, rgba(0, 0, 0, 0.55) 100%);
+    }
+    #crt-overlay.active {
+      opacity: 1;
+    }
+
+    /* Controls Deck */
+    #controls-deck {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 4px 4px calc(env(safe-area-inset-bottom, 0px) + 2px);
+      touch-action: none;
+    }
+
+    #main-pad-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 4px;
+    }
+
+    #center-pills-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Landscape Automatic Layout (Mobile & Tablet) */
+    @media (orientation: landscape) and (max-height: 760px) {
+      #top-bar {
+        padding: 3px 10px;
+      }
+      #play-workspace {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        grid-template-rows: 1fr auto;
+        align-items: center;
+        justify-items: center;
+        padding: 4px 10px 6px;
+        gap: 4px 10px;
+      }
+      #controls-deck {
+        display: contents;
+      }
+      #main-pad-row {
+        display: contents;
+      }
+      #left-pad-zone {
+        grid-column: 1;
+        grid-row: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+      #screen-stage {
+        grid-column: 2;
+        grid-row: 1;
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        min-height: 0;
+      }
+      #right-pad-zone {
+        grid-column: 3;
+        grid-row: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+      #center-pills-row {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 2px 0 0;
+      }
+    }
+
+    /* D-Pad Styling */
+    .dpad-container {
+      position: relative;
+      width: 146px;
+      height: 146px;
+      touch-action: none;
+    }
+    .dpad-arm {
+      position: absolute;
+      background: #2C2C33;
+      border: 2px solid #44444F;
+      box-shadow: inset 0 2px 3px rgba(255,255,255,0.08), 0 4px 0 #09090B;
+      border-radius: 10px;
+    }
+    .dpad-arm-h {
+      left: 0;
+      right: 0;
+      top: 47px;
+      height: 52px;
+    }
+    .dpad-arm-v {
+      top: 0;
+      bottom: 0;
+      left: 47px;
+      width: 52px;
+    }
+    .dpad-center {
+      position: absolute;
+      left: 49px;
+      top: 49px;
+      width: 48px;
+      height: 48px;
+      background: #26262C;
+      border-radius: 50%;
+      box-shadow: inset 0 3px 6px rgba(0,0,0,0.65);
+      pointer-events: none;
+    }
+    .dpad-indicator {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #9CA3AF;
+      font-size: 14px;
+      font-weight: 800;
+      pointer-events: none;
+      transition: color 0.05s, background-color 0.05s;
+      border-radius: 8px;
+    }
+    .dpad-indicator.pressed {
+      color: #FFFFFF;
+      background: rgba(230, 0, 18, 0.65);
+      box-shadow: 0 0 12px rgba(230, 0, 18, 0.55);
+    }
+
+    /* A / B Tactile Arcade Buttons */
+    .nes-btn-circle {
+      width: 66px;
+      height: 66px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 32% 28%, #FF3B4A, #E60012 58%, #9A000B 100%);
+      border: 3px solid #D1D5DB;
+      box-shadow: 0 5px 0 #5C0007, 0 8px 14px rgba(0, 0, 0, 0.6);
+      color: #FFFFFF;
+      font-weight: 900;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      transition: transform 0.04s, box-shadow 0.04s;
+    }
+    .nes-btn-circle.pressed {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #5C0007, 0 2px 6px rgba(0, 0, 0, 0.6);
+      background: radial-gradient(circle at 32% 28%, #FF5C68, #CC0010 65%, #800009 100%);
+    }
+
+    /* Turbo Buttons */
+    .nes-btn-turbo {
+      min-width: 58px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 9999px;
+      background: #2C2C34;
+      border: 2px solid #4B4B57;
+      box-shadow: 0 3px 0 #09090B;
+      color: #E5E7EB;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+    .nes-btn-turbo.pressed {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #09090B;
+      background: #E60012;
+      border-color: #FCA5A5;
+      color: #FFFFFF;
+    }
+
+    /* Start / Select Pill Buttons */
+    .nes-btn-pill {
+      min-width: 68px;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 9999px;
+      background: #32323A;
+      border: 2px solid #52525E;
+      box-shadow: 0 3px 0 #0A0A0D;
+      color: #E5E7EB;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+    .nes-btn-pill.pressed {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #0A0A0D;
+      background: #E60012;
+      border-color: #FCA5A5;
+      color: #FFFFFF;
+    }
+
+    /* Scrollable modals (only modals scroll, never main play screen) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(4px);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-panel {
+      width: 100%;
+      max-width: 560px;
+      max-height: 88dvh;
+      background: #18181D;
+      border: 2px solid #32323C;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+    }
+    .modal-body {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 14px;
+      overscroll-behavior: contain;
+    }
+
+    /* Hide native inputs */
+    #rom-file-input {
+      display: none;
+    }
+
+    /* Compact buttons on very small portrait screens */
+    @media (max-height: 640px) and (orientation: portrait) {
+      .dpad-container {
+        width: 126px;
+        height: 126px;
+      }
+      .dpad-arm-h { top: 41px; height: 44px; }
+      .dpad-arm-v { left: 41px; width: 44px; }
+      .dpad-center { left: 42px; top: 42px; width: 42px; height: 42px; }
+      .nes-btn-circle { width: 58px; height: 58px; font-size: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <input id="rom-file-input" type="file" accept=".nes,.zip,application/octet-stream,application/zip,application/x-zip-compressed" />
+
+  <div id="app-shell">
+    <!-- TOP BAR -->
+    <header id="top-bar">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span class="inline-flex items-center justify-center px-2 py-0.5 rounded bg-[#E60012] text-white font-pixel font-black text-xs tracking-wider shadow">NES</span>
+          <span class="font-pixel font-extrabold text-sm sm:text-base text-white tracking-tight truncate">PLAYER PRO</span>
+        </div>
+        <span id="rom-title-badge" class="hidden sm:inline-block text-xs text-gray-300 bg-[#25252C] border border-[#34343D] rounded px-2 py-0.5 truncate max-w-[170px]">Sin ROM</span>
+        <span id="fps-badge" class="font-pixel text-[11px] font-bold px-1.5 py-0.5 rounded bg-[#111] border border-[#32323A] text-emerald-400 shrink-0">0 FPS</span>
+        <span id="gamepad-badge" title="Gamepad conectado" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-900/70 border border-indigo-500/60 text-indigo-200 shrink-0">PAD OK</span>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-open-library" type="button" title="Mis Juegos / Importar ROM"
+          class="px-2.5 py-1.5 rounded-lg bg-[#E60012] hover:bg-[#B8000E] active:scale-95 text-white text-xs font-bold flex items-center gap-1 shadow">
+          <span>ROMs</span>
+        </button>
+        <button id="btn-open-pro" type="button" title="Save States, Filtros, Cheats y Ajustes Pro"
+          class="px-2.5 py-1.5 rounded-lg bg-[#27272E] hover:bg-[#33333C] border border-[#3D3D47] text-gray-100 text-xs font-bold active:scale-95">
+          PRO
+        </button>
+        <button id="btn-mute" type="button" title="Silenciar / Activar Audio"
+          class="px-2 py-1.5 rounded-lg bg-[#27272E] hover:bg-[#33333C] border border-[#3D3D47] text-gray-100 text-xs font-bold active:scale-95">
+          🔊
+        </button>
+        <button id="btn-pause" type="button" title="Pausar / Reanudar (Tecla P)"
+          class="px-2 py-1.5 rounded-lg bg-[#27272E] hover:bg-[#33333C] border border-[#3D3D47] text-gray-100 text-xs font-bold active:scale-95">
+          ⏸
+        </button>
+        <button id="btn-rotate" type="button" title="Orientación (Auto / Horizontal / Vertical)"
+          class="px-2 py-1.5 rounded-lg bg-[#27272E] hover:bg-[#33333C] border border-[#3D3D47] text-gray-100 text-xs font-bold active:scale-95">
+          🔄
+        </button>
+        <button id="btn-fullscreen" type="button" title="Pantalla Completa"
+          class="px-2 py-1.5 rounded-lg bg-[#27272E] hover:bg-[#33333C] border border-[#3D3D47] text-gray-100 text-xs font-bold active:scale-95">
+          ⛶
+        </button>
+      </div>
+    </header>
+
+    <!-- PLAY WORKSPACE (NO SCROLL) -->
+    <main id="play-workspace">
+      <!-- SCREEN STAGE -->
+      <section id="screen-stage">
+        <div id="tv-bezel">
+          <canvas id="nes-canvas" width="256" height="240" class="filter-pixel"></canvas>
+          <div id="crt-overlay"></div>
+
+          <!-- Pause Overlay -->
+          <div id="pause-overlay" class="hidden absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-3 p-4 z-10">
+            <div class="px-4 py-1.5 rounded bg-[#E60012] text-white font-pixel font-black text-lg tracking-widest shadow-lg">PAUSA</div>
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              <button id="btn-resume-overlay" type="button" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm">Reanudar</button>
+              <button id="btn-quicksave-overlay" type="button" class="px-4 py-2 rounded-lg bg-[#2A2A32] border border-[#444] text-white font-bold text-sm">Guardar Slot 1</button>
+              <button id="btn-exit-menu-overlay" type="button" class="px-4 py-2 rounded-lg bg-[#E60012] hover:bg-[#B8000E] text-white font-bold text-sm">Salir al menú</button>
+            </div>
+          </div>
+
+          <!-- Empty State / Start Screen -->
+          <div id="empty-overlay" class="absolute inset-0 bg-[#121216]/95 flex flex-col items-center justify-center p-4 text-center z-10 overflow-y-auto">
+            <div class="w-12 h-12 rounded-xl bg-[#E60012] flex items-center justify-center font-pixel font-black text-white text-lg shadow-lg mb-2">8-BIT</div>
+            <h1 class="font-pixel font-black text-lg sm:text-xl text-white tracking-wide">NES PLAYER PRO</h1>
+            <p class="text-xs text-gray-400 mt-1 mb-3 max-w-xs">Emulador real con motor jsnes. Importa tus copias legales (.nes / .zip) o prueba un homebrew.</p>
+
+            <div class="flex flex-col gap-2 w-full max-w-[260px]">
+              <button id="btn-hero-import" type="button"
+                class="w-full py-3 px-4 rounded-xl bg-[#E60012] hover:bg-[#B8000E] active:scale-95 text-white font-extrabold text-sm shadow-lg tracking-wide">
+                IMPORTAR ROM (.nes / .zip)
+              </button>
+              <button id="btn-hero-sample" type="button"
+                class="w-full py-2.5 px-4 rounded-xl bg-[#27272F] hover:bg-[#32323D] border border-[#42424E] active:scale-95 text-gray-100 font-bold text-xs">
+                Cargar ROM de ejemplo (Homebrew)
+              </button>
+            </div>
+
+            <div id="hero-recents-wrap" class="hidden mt-3 w-full max-w-[280px]">
+              <div class="text-[10px] uppercase tracking-wider text-gray-400 font-bold mb-1">Recientes</div>
+              <div id="hero-recents-list" class="flex flex-wrap justify-center gap-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Status / Toast Banner inside screen -->
+          <div id="status-toast" class="pointer-events-none hidden absolute bottom-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-black/85 border border-[#E60012]/80 text-white text-[11px] font-bold whitespace-nowrap z-20 shadow-lg"></div>
+        </div>
+      </section>
+
+      <!-- TACTILE GAMEPAD DECK -->
+      <section id="controls-deck" aria-label="Controles táctiles NES">
+        <div id="main-pad-row">
+          <!-- LEFT ZONE: D-PAD -->
+          <div id="left-pad-zone" class="flex items-center justify-center">
+            <div id="dpad" class="dpad-container" aria-label="Cruceta direccional">
+              <div class="dpad-arm dpad-arm-h"></div>
+              <div class="dpad-arm dpad-arm-v"></div>
+              <div class="dpad-center"></div>
+              <div id="dpad-up" class="dpad-indicator" style="left:49px;top:4px;width:48px;height:44px;">▲</div>
+              <div id="dpad-down" class="dpad-indicator" style="left:49px;bottom:4px;width:48px;height:44px;">▼</div>
+              <div id="dpad-left" class="dpad-indicator" style="left:4px;top:49px;width:44px;height:48px;">◀</div>
+              <div id="dpad-right" class="dpad-indicator" style="right:4px;top:49px;width:44px;height:48px;">▶</div>
+            </div>
+          </div>
+
+          <!-- RIGHT ZONE: TURBO + B / A -->
+          <div id="right-pad-zone" class="flex flex-col items-center justify-center gap-2.5">
+            <div class="flex items-center gap-3">
+              <button id="btn-turbo-b" type="button" class="nes-btn-turbo" data-nes="TURBO_B">TURBO B</button>
+              <button id="btn-turbo-a" type="button" class="nes-btn-turbo" data-nes="TURBO_A">TURBO A</button>
+            </div>
+            <div class="flex items-center gap-4">
+              <button id="btn-b" type="button" class="nes-btn-circle" data-nes="B">B</button>
+              <button id="btn-a" type="button" class="nes-btn-circle" data-nes="A">A</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- CENTER BAR: SELECT / START / QUICK ACTIONS -->
+        <div id="center-pills-row">
+          <button id="btn-select" type="button" class="nes-btn-pill" data-nes="SELECT">SELECT</button>
+          <button id="btn-speed-pill" type="button" class="px-2.5 py-1 rounded-full bg-[#202027] border border-[#3B3B46] text-[11px] font-extrabold text-amber-400">1x</button>
+          <button id="btn-filter-pill" type="button" class="px-2.5 py-1 rounded-full bg-[#202027] border border-[#3B3B46] text-[11px] font-bold text-gray-200">Pixel</button>
+          <button id="btn-screenshot-pill" type="button" title="Captura PNG" class="px-2.5 py-1 rounded-full bg-[#202027] border border-[#3B3B46] text-[11px] font-bold text-gray-200">📷</button>
+          <button id="btn-start" type="button" class="nes-btn-pill" data-nes="START">START</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: BIBLIOTECA & IMPORTAR ROM -->
+  <div id="modal-library" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Biblioteca de ROMs">
+    <div class="modal-panel">
+      <div class="flex items-center justify-between px-4 py-3 bg-[#141418] border-b border-[#2D2D36]">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#E60012]"></span>
+          <h2 class="font-pixel font-extrabold text-sm text-white">MIS JUEGOS Y ROMs</h2>
+        </div>
+        <button type="button" class="modal-close px-3 py-1 rounded-lg bg-[#272730] text-gray-200 text-xs font-bold">Cerrar ✕</button>
+      </div>
+      <div class="modal-body space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button id="btn-modal-import" type="button"
+            class="w-full py-3 px-4 rounded-xl bg-[#E60012] hover:bg-[#B8000E] text-white font-extrabold text-sm shadow-lg flex items-center justify-center gap-2">
+            <span>📁 IMPORTAR ROM (.nes / .zip)</span>
+          </button>
+          <button id="btn-modal-sample" type="button"
+            class="w-full py-3 px-4 rounded-xl bg-[#27272F] hover:bg-[#32323D] border border-[#42424E] text-gray-100 font-bold text-xs flex items-center justify-center gap-2">
+            <span>🎮 Cargar ROM de ejemplo (Homebrew)</span>
+          </button>
+        </div>
+
+        <div id="library-error-box" class="hidden p-3 rounded-xl bg-red-950/70 border border-red-500/70 text-red-200 text-xs font-semibold"></div>
+
+        <!-- Recientes (Últimos 5) -->
+        <div>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-400 mb-2">Recientes (Últimos 5)</h3>
+          <div id="recents-list" class="space-y-1.5 text-xs text-gray-400">
+            <div class="p-2.5 rounded-lg bg-[#202026] border border-[#2E2E37]">Aún no has jugado ninguna ROM.</div>
+          </div>
+        </div>
+
+        <!-- Mis Juegos (IndexedDB) -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-400">Mis Juegos Guardados</h3>
+            <span id="library-count-badge" class="text-[11px] text-gray-400">0 ROMs</span>
+          </div>
+          <div id="games-list" class="space-y-2 text-xs text-gray-400">
+            <div class="p-3 rounded-lg bg-[#202026] border border-[#2E2E37]">Importa archivos .nes o .zip para guardarlos aquí sin conexión.</div>
+          </div>
+        </div>
+
+        <p class="text-[11px] text-gray-500 leading-relaxed pt-1 border-t border-[#2A2A32]">
+          Aviso legal: NES Player Pro no incluye juegos comerciales con copyright. Solo ejecuta tus propias copias de seguridad legales o ROMs homebrew de libre distribución.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FUNCIONES PRO (Save States, Video, Velocidad, Cheats, Controles) -->
+  <div id="modal-pro" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Funciones Pro">
+    <div class="modal-panel">
+      <div class="flex items-center justify-between px-4 py-3 bg-[#141418] border-b border-[#2D2D36]">
+        <div class="flex items-center gap-2">
+          <span class="px-1.5 py-0.5 rounded bg-[#E60012] text-white font-pixel font-black text-[10px]">PRO</span>
+          <h2 class="font-pixel font-extrabold text-sm text-white">HERRAMIENTAS PRO</h2>
+        </div>
+        <button type="button" class="modal-close px-3 py-1 rounded-lg bg-[#272730] text-gray-200 text-xs font-bold">Cerrar ✕</button>
+      </div>
+      <div class="modal-body space-y-4">
+        <!-- Save States (Auto-Save + 3 Slots) -->
+        <div class="p-3 rounded-xl bg-[#202026] border border-[#30303A]">
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-white">Save States (Guardado Rápido)</h3>
+            <span id="savestate-rom-label" class="text-[11px] text-gray-400 truncate max-w-[160px]">Sin ROM activa</span>
+          </div>
+          <div id="savestate-slots" class="space-y-2"></div>
+        </div>
+
+        <!-- Video Filter & Speed & Landscape -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3 rounded-xl bg-[#202026] border border-[#30303A]">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-300 mb-2">Filtro de Pantalla</h3>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" data-filter="pixel" class="filter-opt-btn py-2 px-1 rounded-lg text-[11px] font-bold border">Pixel Perfect</button>
+              <button type="button" data-filter="smooth" class="filter-opt-btn py-2 px-1 rounded-lg text-[11px] font-bold border">Suavizado</button>
+              <button type="button" data-filter="crt" class="filter-opt-btn py-2 px-1 rounded-lg text-[11px] font-bold border">CRT</button>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-[#202026] border border-[#30303A]">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-300 mb-2">Velocidad</h3>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" data-speed="1" class="speed-opt-btn py-2 rounded-lg text-xs font-extrabold border">1x</button>
+              <button type="button" data-speed="1.5" class="speed-opt-btn py-2 rounded-lg text-xs font-extrabold border">1.5x</button>
+              <button type="button" data-speed="2" class="speed-opt-btn py-2 rounded-lg text-xs font-extrabold border">2x</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Pro Actions -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button id="btn-pro-screenshot" type="button" class="py-2.5 px-2 rounded-xl bg-[#272730] hover:bg-[#32323D] border border-[#3E3E4A] text-white text-xs font-bold">📷 Captura PNG</button>
+          <button id="btn-pro-fullscreen" type="button" class="py-2.5 px-2 rounded-xl bg-[#272730] hover:bg-[#32323D] border border-[#3E3E4A] text-white text-xs font-bold">⛶ Fullscreen</button>
+          <button id="btn-pro-landscape" type="button" class="py-2.5 px-2 rounded-xl bg-[#272730] hover:bg-[#32323D] border border-[#3E3E4A] text-white text-xs font-bold">📱 Horizontal: OFF</button>
+          <button id="btn-pro-reset" type="button" class="py-2.5 px-2 rounded-xl bg-[#272730] hover:bg-[#32323D] border border-[#3E3E4A] text-amber-300 text-xs font-bold">↺ Reset NES</button>
+        </div>
+        <button id="btn-pro-exit-menu" type="button" class="w-full py-2.5 px-3 rounded-xl bg-red-950/60 hover:bg-red-900/70 border border-red-700/50 text-red-200 text-xs font-extrabold">Salir del juego y volver al menú</button>
+
+        <!-- Built-in Per-Game VCT Cheats + Manual Game Genie / VCT Codes -->
+        <div class="p-3 rounded-xl bg-[#202026] border border-[#30303A] space-y-3">
+          <div>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-white mb-1">Trucos VCT Automáticos y Códigos</h3>
+            <p class="text-[11px] text-gray-400 mb-2">Los trucos VCT compatibles aparecen automáticamente para cada juego individual. También puedes agregar códigos manuales (<span class="font-mono text-gray-200">XXXX-XXXX</span> o <span class="font-mono text-gray-200">075A-01-09</span>).</p>
+            <div class="flex gap-2">
+              <input id="cheat-input" type="text" placeholder="XXXX-XXXX o 075A-01-09" autocomplete="off" spellcheck="false"
+                class="flex-1 px-3 py-2 rounded-lg bg-[#121216] border border-[#383844] text-white font-mono text-xs uppercase focus:outline-none focus:border-[#E60012]" />
+              <button id="btn-add-cheat" type="button" class="px-3.5 py-2 rounded-lg bg-[#E60012] hover:bg-[#B8000E] text-white text-xs font-extrabold">Aplicar</button>
+            </div>
+            <div id="cheat-error" class="hidden text-[11px] text-red-400 mt-1.5 font-semibold"></div>
+          </div>
+
+          <!-- Individual Game Cheats -->
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300 truncate">Trucos de este juego</span>
+                <span id="game-cheats-count" class="text-[10px] px-1.5 py-0.5 rounded bg-[#141418] border border-[#32323C] text-gray-300 font-mono">0</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="btn-game-cheats-enable-all" type="button" class="hidden text-[10px] px-2 py-0.5 rounded bg-[#2B2B35] text-emerald-300 font-bold">Activar</button>
+                <button id="btn-game-cheats-disable-all" type="button" class="hidden text-[10px] px-2 py-0.5 rounded bg-[#2B2B35] text-gray-300 font-bold">Desactivar</button>
+              </div>
+            </div>
+            <div id="cheats-list" class="space-y-1.5 max-h-48 overflow-y-auto pr-0.5"></div>
+          </div>
+        </div>
+
+        <!-- Controls Reference -->
+        <div class="p-3 rounded-xl bg-[#141418] border border-[#2C2C35] text-[11px] text-gray-400 space-y-1">
+          <div class="font-bold text-gray-200">Teclado y Gamepad USB/Bluetooth</div>
+          <div>Flechas = D-Pad &nbsp;|&nbsp; Z = B &nbsp;|&nbsp; X = A &nbsp;|&nbsp; Enter = Start &nbsp;|&nbsp; Shift = Select &nbsp;|&nbsp; P = Pausa</div>
+          <div>Soporta mandos USB/Bluetooth automáticamente mediante Gamepad API.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 1. CONSTANTS, MAPPER INFO & MMC5 BASIC MAPPER EXTENSION
+      // ============================================================
+      const MAPPER_NAMES = {
+        0: 'NROM',
+        1: 'MMC1 (SxROM)',
+        2: 'UxROM',
+        3: 'CNROM',
+        4: 'MMC3 (TxROM)',
+        5: 'MMC5 Básico (ExROM)',
+        7: 'AxROM',
+        11: 'Color Dreams',
+        34: 'BNROM / NINA-001',
+        66: 'GxROM',
+        140: 'Jaleco JF-11/14'
+      };
+
+      const SAMPLE_ROM_URLS = [
+        {
+          name: 'LJ65 (Homebrew Puzzle).nes',
+          url: 'https://cdn.jsdelivr.net/gh/bfirsh/jsnes@master/roms/lj65/lj65.nes'
+        },
+        {
+          name: 'LJ65 (Homebrew Puzzle).nes',
+          url: 'https://raw.githubusercontent.com/bfirsh/jsnes/master/roms/lj65/lj65.nes'
+        },
+        {
+          name: 'Concentration Room (Homebrew).nes',
+          url: 'https://cdn.jsdelivr.net/gh/bfirsh/jsnes@master/roms/croom/croom.nes'
+        }
+      ];
+
+      function registerBasicMMC5IfMissing() {
+        if (!window.jsnes || !window.jsnes.Mappers) return;
+        const Mappers = window.jsnes.Mappers;
+        if (Mappers[5] || !Mappers[0]) return;
+
+        // Basic MMC5 mapper for common homebrew/hacks using basic PRG/CHR banking & multiplier
+        const MMC5 = function(nes) {
+          this.nes = nes;
+          this.prgMode = 3;
+          this.chrMode = 0;
+          this.prgBanks = [0, 0, 0, 0, 0];
+          this.chrBanks = new Array(12).fill(0);
+          this.exRam = new Array(1024).fill(0);
+          this.mulA = 0;
+          this.mulB = 0;
+          this.irqScanline = 0;
+          this.irqEnable = 0;
+          this.irqPending = 0;
+        };
+        MMC5.prototype = Object.create(Mappers[0].prototype);
+        MMC5.prototype.constructor = MMC5;
+
+        MMC5.prototype.reset = function() {
+          Mappers[0].prototype.reset.call(this);
+          this.prgMode = 3;
+          this.chrMode = 0;
+          this.prgBanks = [0, 0, 0, 0, 0];
+          this.chrBanks.fill(0);
+          this.exRam.fill(0);
+          this.mulA = 0;
+          this.mulB = 0;
+        };
+
+        MMC5.prototype.loadROM = function() {
+          if (!this.nes.rom.valid) return;
+          this.load8kRomBank(0, 0x8000);
+          this.load8kRomBank(1, 0xA000);
+          this.load8kRomBank(Math.max(0, this.nes.rom.romCount * 2 - 2), 0xC000);
+          this.load8kRomBank(Math.max(0, this.nes.rom.romCount * 2 - 1), 0xE000);
+          this.loadCHRROM();
+          this.nes.ppu.triggerRendering();
+        };
+
+        MMC5.prototype.load = function(address) {
+          address &= 0xFFFF;
+          if (address === 0x5204) {
+            const val = this.irqPending ? 0x80 : 0x00;
+            this.irqPending = 0;
+            return val;
+          }
+          if (address === 0x5205) return (this.mulA * this.mulB) & 0xFF;
+          if (address === 0x5206) return ((this.mulA * this.mulB) >> 8) & 0xFF;
+          if (address >= 0x5C00 && address <= 0x5FFF) return this.exRam[address - 0x5C00];
+          return Mappers[0].prototype.load.call(this, address);
+        };
+
+        MMC5.prototype.write = function(address, value) {
+          if (address < 0x5000) {
+            Mappers[0].prototype.write.call(this, address, value);
+            return;
+          }
+          if (address === 0x5100) { this.prgMode = value & 3; return; }
+          if (address === 0x5101) { this.chrMode = value & 3; return; }
+          if (address === 0x5105) {
+            this.nes.ppu.setMirroring(this.nes.rom.VERTICAL_MIRRORING);
+            return;
+          }
+          if (address >= 0x5114 && address <= 0x5117) {
+            const total8k = Math.max(1, this.nes.rom.romCount * 2);
+            const bank = (value & 0x7F) % total8k;
+            const slotAddr = 0x8000 + (address - 0x5114) * 0x2000;
+            this.load8kRomBank(bank, slotAddr);
+            return;
+          }
+          if (address >= 0x5120 && address <= 0x5127) {
+            if (this.nes.rom.vromCount > 0) {
+              const total1k = this.nes.rom.vromCount * 4;
+              const bank = value % Math.max(1, total1k);
+              const idx = address - 0x5120;
+              if (idx < 4) this.load1kVromBank(bank, idx * 0x0400);
+              else this.load1kVromBank(bank, (idx - 4) * 0x0400 + 0x1000);
+            }
+            return;
+          }
+          if (address === 0x5203) { this.irqScanline = value; return; }
+          if (address === 0x5204) { this.irqEnable = value & 0x80; return; }
+          if (address === 0x5205) { this.mulA = value; return; }
+          if (address === 0x5206) { this.mulB = value; return; }
+          if (address >= 0x5C00 && address <= 0x5FFF) {
+            this.exRam[address - 0x5C00] = value;
+          }
+        };
+
+        Mappers[5] = MMC5;
+      }
+
+      // ============================================================
+      // 2. INDEXEDDB STORAGE (ROMs Meta + Blobs, Recientes, Save States)
+      // ============================================================
+      const DB_NAME = 'NESPlayerProDB';
+      const DB_VERSION = 3;
+      let dbPromise = null;
+
+      function openDB() {
+        if (dbPromise) return dbPromise;
+        dbPromise = new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = (ev) => {
+            const db = ev.target.result;
+            if (!db.objectStoreNames.contains('roms')) {
+              db.createObjectStore('roms', { keyPath: 'id' });
+            }
+            if (!db.objectStoreNames.contains('romBlobs')) {
+              db.createObjectStore('romBlobs', { keyPath: 'id' });
+            }
+            if (!db.objectStoreNames.contains('savestates')) {
+              db.createObjectStore('savestates', { keyPath: 'key' });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        return dbPromise;
+      }
+
+      async function dbPut(storeName, value) {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, 'readwrite');
+          tx.objectStore(storeName).put(value);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function dbGet(storeName, key) {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, 'readonly');
+          const req = tx.objectStore(storeName).get(key);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function dbGetAll(storeName) {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, 'readonly');
+          const req = tx.objectStore(storeName).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function dbDelete(storeName, key) {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, 'readwrite');
+          tx.objectStore(storeName).delete(key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      // ============================================================
+      // 3. STATE & DOM REFERENCES
+      // ============================================================
+      const canvas = document.getElementById('nes-canvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      const imageData = ctx.createImageData(256, 240);
+      const buf32 = new Uint32Array(imageData.data.buffer);
+
+      const els = {
+        romFileInput: document.getElementById('rom-file-input'),
+        romTitleBadge: document.getElementById('rom-title-badge'),
+        fpsBadge: document.getElementById('fps-badge'),
+        gamepadBadge: document.getElementById('gamepad-badge'),
+        crtOverlay: document.getElementById('crt-overlay'),
+        pauseOverlay: document.getElementById('pause-overlay'),
+        emptyOverlay: document.getElementById('empty-overlay'),
+        statusToast: document.getElementById('status-toast'),
+        heroRecentsWrap: document.getElementById('hero-recents-wrap'),
+        heroRecentsList: document.getElementById('hero-recents-list'),
+        modalLibrary: document.getElementById('modal-library'),
+        modalPro: document.getElementById('modal-pro'),
+        libraryErrorBox: document.getElementById('library-error-box'),
+        recentsList: document.getElementById('recents-list'),
+        gamesList: document.getElementById('games-list'),
+        libraryCountBadge: document.getElementById('library-count-badge'),
+        savestateRomLabel: document.getElementById('savestate-rom-label'),
+        savestateSlots: document.getElementById('savestate-slots'),
+        cheatInput: document.getElementById('cheat-input'),
+        cheatError: document.getElementById('cheat-error'),
+        cheatsList: document.getElementById('cheats-list'),
+        gameCheatsCount: document.getElementById('game-cheats-count'),
+        btnGameCheatsEnableAll: document.getElementById('btn-game-cheats-enable-all'),
+        btnGameCheatsDisableAll: document.getElementById('btn-game-cheats-disable-all'),
+        btnMute: document.getElementById('btn-mute'),
+        btnPause: document.getElementById('btn-pause'),
+        btnSpeedPill: document.getElementById('btn-speed-pill'),
+        btnFilterPill: document.getElementById('btn-filter-pill'),
+        btnProLandscape: document.getElementById('btn-pro-landscape')
+      };
+
+      const state = {
+        nes: null,
+        currentRomId: null,
+        currentRomName: '',
+        isRunning: false,
+        isPaused: false,
+        pausedBeforeModal: false,
+        speed: 1,
+        filter: localStorage.getItem('nes_filter') || 'pixel',
+        isMuted: localStorage.getItem('nes_muted') === '1',
+        orientationMode: localStorage.getItem('nes_orientation_mode') || (localStorage.getItem('nes_auto_landscape') === '1' ? 'landscape' : 'auto'),
+        autoLandscape: localStorage.getItem('nes_auto_landscape') === '1',
+        isFullscreen: false,
+        cheats: [], // Individual ROM cheats: { id, builtinKey?, name, gameName, enabled, source, codes: [{rawCode, address, data, compare}] }
+        fpsFrames: 0,
+        fpsLastTime: performance.now(),
+        lastFrameTime: 0,
+        frameAccumulator: 0,
+        latestFrameBuffer: null,
+        hasPendingFrame: false,
+        hasDrawnAnyFrame: false,
+        gamepadPollCounter: 0,
+        gamepadConnected: false,
+        turboTick: 0,
+        turboAHeld: false,
+        turboBHeld: false,
+        activeInputs: {
+          touch: new Set(),
+          keyboard: new Set(),
+          gamepad: new Set()
+        },
+        appliedButtonState: new Set()
+      };
+
+      // ============================================================
+      // 4. WEB AUDIO ENGINE (Clean Steady PCM + Worklet Ring Buffer)
+      // ============================================================
+      const AUDIO_BUFFER_SIZE = 16384;
+      const audioSamplesL = new Float32Array(AUDIO_BUFFER_SIZE);
+      const audioSamplesR = new Float32Array(AUDIO_BUFFER_SIZE);
+      let audioWriteIdx = 0;
+      let audioReadIdx = 0;
+      let fallbackPrimed = false;
+      let fallbackLastL = 0;
+      let fallbackLastR = 0;
+      let fallbackDcPrevXL = 0, fallbackDcPrevYL = 0;
+      let fallbackDcPrevXR = 0, fallbackDcPrevYR = 0;
+
+      let audioCtx = null;
+      let scriptNode = null;
+      let workletNode = null;
+      let workletReady = false;
+      let audioInitializing = false;
+      let workletActualAvail = -1;
+
+      // Per-frame staging & clean resampler scratch buffers
+      const FRAME_BATCH_MAX = 4096;
+      const batchL = new Float32Array(FRAME_BATCH_MAX);
+      const batchR = new Float32Array(FRAME_BATCH_MAX);
+      let batchCount = 0;
+      const resampledL = new Float32Array(FRAME_BATCH_MAX);
+      const resampledR = new Float32Array(FRAME_BATCH_MAX);
+
+      function getTargetSampleRate() {
+        return audioCtx && audioCtx.sampleRate ? audioCtx.sampleRate : 48000;
+      }
+
+      function resetAudioBuffers() {
+        audioWriteIdx = 0;
+        audioReadIdx = 0;
+        batchCount = 0;
+        workletActualAvail = -1;
+        fallbackPrimed = false;
+        fallbackLastL = 0;
+        fallbackLastR = 0;
+        fallbackDcPrevXL = 0; fallbackDcPrevYL = 0;
+        fallbackDcPrevXR = 0; fallbackDcPrevYR = 0;
+        if (workletNode && workletNode.port) {
+          workletNode.port.postMessage({ type: 'reset' });
+        }
+      }
+
+      function syncNesSampleRate() {
+        if (state.nes && state.nes.papu && audioCtx && audioCtx.sampleRate) {
+          try {
+            if (typeof state.nes.papu.setSampleRate === 'function') {
+              state.nes.papu.setSampleRate(audioCtx.sampleRate, false);
+            }
+          } catch (_) {}
+        }
+      }
+
+      function setupScriptProcessorFallback() {
+        if (!audioCtx || scriptNode || workletReady) return;
+        const sr = audioCtx.sampleRate || 48000;
+        const primeThreshold = Math.round(sr * 0.032);
+        const hardMaxCap = Math.round(sr * 0.13);
+        scriptNode = audioCtx.createScriptProcessor(2048, 0, 2);
+
+        scriptNode.onaudioprocess = (event) => {
+          const outL = event.outputBuffer.getChannelData(0);
+          const outR = event.outputBuffer.getChannelData(1);
+          const len = outL.length;
+
+          if (state.isMuted || !state.isRunning || state.isPaused) {
+            outL.fill(0);
+            outR.fill(0);
+            audioReadIdx = audioWriteIdx;
+            fallbackPrimed = false;
+            fallbackLastL = 0;
+            fallbackLastR = 0;
+            return;
+          }
+
+          let available = (audioWriteIdx - audioReadIdx + AUDIO_BUFFER_SIZE) % AUDIO_BUFFER_SIZE;
+          if (!fallbackPrimed) {
+            if (available < primeThreshold) {
+              outL.fill(0);
+              outR.fill(0);
+              return;
+            }
+            fallbackPrimed = true;
+          }
+
+          if (available > hardMaxCap) {
+            const target = Math.round(sr * 0.050);
+            audioReadIdx = (audioWriteIdx - target + AUDIO_BUFFER_SIZE) % AUDIO_BUFFER_SIZE;
+            available = target;
+          }
+
+          for (let i = 0; i < len; i++) {
+            if (available > 0) {
+              const rawL = audioSamplesL[audioReadIdx];
+              const rawR = audioSamplesR[audioReadIdx];
+              audioReadIdx = (audioReadIdx + 1) % AUDIO_BUFFER_SIZE;
+              available--;
+
+              const fl = rawL - fallbackDcPrevXL + 0.9985 * fallbackDcPrevYL;
+              fallbackDcPrevXL = rawL;
+              fallbackDcPrevYL = fl;
+
+              const fr = rawR - fallbackDcPrevXR + 0.9985 * fallbackDcPrevYR;
+              fallbackDcPrevXR = rawR;
+              fallbackDcPrevYR = fr;
+
+              fallbackLastL = fl > 0.95 ? 0.95 : (fl < -0.95 ? -0.95 : fl);
+              fallbackLastR = fr > 0.95 ? 0.95 : (fr < -0.95 ? -0.95 : fr);
+            } else {
+              fallbackLastL *= 0.97;
+              fallbackLastR *= 0.97;
+            }
+            outL[i] = fallbackLastL;
+            outR[i] = fallbackLastR;
+          }
+        };
+        scriptNode.connect(audioCtx.destination);
+      }
+
+      async function initAudioWorklet() {
+        if (!audioCtx || !audioCtx.audioWorklet || workletNode) return false;
+        const processorCode = `
+          class NesAudioProcessor extends AudioWorkletProcessor {
+            constructor() {
+              super();
+              this.cap = 16384;
+              this.primeThreshold = Math.round(sampleRate * 0.036);
+              this.hardMaxCap = Math.round(sampleRate * 0.145);
+              this.targetKeep = Math.round(sampleRate * 0.052);
+              this.bufL = new Float32Array(this.cap);
+              this.bufR = new Float32Array(this.cap);
+              this.r = 0;
+              this.w = 0;
+              this.muted = false;
+              this.primed = false;
+              this.lastL = 0;
+              this.lastR = 0;
+              this.dcX0 = 0; this.dcY0 = 0;
+              this.dcX1 = 0; this.dcY1 = 0;
+              this.emptyBlocks = 0;
+              this.reportTick = 0;
+              this.port.onmessage = (e) => {
+                const d = e.data;
+                if (!d) return;
+                if (d.type === 'reset') {
+                  this.r = 0; this.w = 0; this.primed = false;
+                  this.emptyBlocks = 0;
+                  this.lastL = 0; this.lastR = 0;
+                  this.dcX0 = 0; this.dcY0 = 0; this.dcX1 = 0; this.dcY1 = 0;
+                  return;
+                }
+                if (d.type === 'mute') {
+                  this.muted = !!d.muted;
+                  if (this.muted) {
+                    this.r = 0; this.w = 0; this.primed = false;
+                    this.emptyBlocks = 0;
+                    this.lastL = 0; this.lastR = 0;
+                  }
+                  return;
+                }
+                if (d.type === 'samples' && d.l && d.r) {
+                  const l = d.l, r = d.r, n = l.length;
+                  for (let i = 0; i < n; i++) {
+                    const nw = (this.w + 1) % this.cap;
+                    if (nw === this.r) this.r = (this.r + 1) % this.cap;
+                    this.bufL[this.w] = l[i];
+                    this.bufR[this.w] = r[i];
+                    this.w = nw;
+                  }
+                  const avail = (this.w - this.r + this.cap) % this.cap;
+                  if (avail > this.hardMaxCap) {
+                    this.r = (this.w - this.targetKeep + this.cap) % this.cap;
+                  }
+                }
+              };
+            }
+            process(inputs, outputs) {
+              const out = outputs[0];
+              if (!out || out.length < 2) return true;
+              const outL = out[0];
+              const outR = out[1];
+              const len = outL.length;
+
+              if (this.muted) {
+                outL.fill(0);
+                outR.fill(0);
+                this.r = this.w;
+                this.primed = false;
+                return true;
+              }
+
+              let avail = (this.w - this.r + this.cap) % this.cap;
+              if (!this.primed) {
+                if (avail < this.primeThreshold) {
+                  outL.fill(0);
+                  outR.fill(0);
+                  return true;
+                }
+                this.primed = true;
+                this.emptyBlocks = 0;
+              }
+
+              let hadData = false;
+              for (let i = 0; i < len; i++) {
+                if (avail > 0) {
+                  hadData = true;
+                  const rawL = this.bufL[this.r];
+                  const rawR = this.bufR[this.r];
+                  this.r = (this.r + 1) % this.cap;
+                  avail--;
+
+                  const fl = rawL - this.dcX0 + 0.9985 * this.dcY0;
+                  this.dcX0 = rawL;
+                  this.dcY0 = fl;
+
+                  const fr = rawR - this.dcX1 + 0.9985 * this.dcY1;
+                  this.dcX1 = rawR;
+                  this.dcY1 = fr;
+
+                  this.lastL = fl > 0.95 ? 0.95 : (fl < -0.95 ? -0.95 : fl);
+                  this.lastR = fr > 0.95 ? 0.95 : (fr < -0.95 ? -0.95 : fr);
+                } else {
+                  this.lastL *= 0.97;
+                  this.lastR *= 0.97;
+                }
+                outL[i] = this.lastL;
+                outR[i] = this.lastR;
+              }
+
+              if (!hadData) {
+                this.emptyBlocks++;
+                if (this.emptyBlocks >= 6) {
+                  this.primed = false;
+                }
+              } else {
+                this.emptyBlocks = 0;
+              }
+
+              this.reportTick++;
+              if ((this.reportTick & 15) === 0) {
+                this.port.postMessage({ type: 'level', avail });
+              }
+              return true;
+            }
+          }
+          registerProcessor('nes-audio-processor', NesAudioProcessor);
+        `;
+        try {
+          const blob = new Blob([processorCode], { type: 'application/javascript' });
+          const url = URL.createObjectURL(blob);
+          await audioCtx.audioWorklet.addModule(url);
+          URL.revokeObjectURL(url);
+          workletNode = new AudioWorkletNode(audioCtx, 'nes-audio-processor', {
+            numberOfInputs: 0,
+            numberOfOutputs: 1,
+            outputChannelCount: [2]
+          });
+          workletNode.port.onmessage = (e) => {
+            if (e.data && e.data.type === 'level') {
+              workletActualAvail = e.data.avail;
+            }
+          };
+          workletNode.connect(audioCtx.destination);
+          workletNode.port.postMessage({ type: 'mute', muted: state.isMuted });
+          workletReady = true;
+          if (scriptNode) {
+            try { scriptNode.disconnect(); } catch (_) {}
+            scriptNode = null;
+          }
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function initAudio() {
+        if (audioCtx) {
+          if (audioCtx.state === 'suspended' && !state.isMuted) {
+            audioCtx.resume().catch(() => {});
+          }
+          syncNesSampleRate();
+          return;
+        }
+        if (audioInitializing) return;
+        audioInitializing = true;
+
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) {
+          audioInitializing = false;
+          return;
+        }
+
+        try {
+          audioCtx = new AudioContextClass({ latencyHint: 'balanced' });
+          audioCtx.addEventListener('statechange', () => {
+            if (audioCtx && (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') &&
+                state.isRunning && !state.isPaused && !state.isMuted) {
+              audioCtx.resume().catch(() => {});
+            }
+          });
+          syncNesSampleRate();
+          setupScriptProcessorFallback();
+          initAudioWorklet().catch(() => {});
+          if (audioCtx.state === 'suspended' && !state.isMuted) {
+            audioCtx.resume().catch(() => {});
+          }
+          updateMuteUI();
+        } catch (_) {
+        } finally {
+          audioInitializing = false;
+        }
+      }
+
+      function pushAudioSample(left, right) {
+        if (state.isMuted || state.isPaused) return;
+        if (batchCount < FRAME_BATCH_MAX) {
+          batchL[batchCount] = left;
+          batchR[batchCount] = right;
+          batchCount++;
+        }
+      }
+
+      function flushFrameAudio() {
+        if (batchCount === 0 || state.isMuted || state.isPaused || !audioCtx) {
+          batchCount = 0;
+          return;
+        }
+
+        const sr = audioCtx.sampleRate || 48000;
+        const speed = Math.max(1, state.speed || 1);
+        const exactBaseOut = (sr / 60.0988) / speed;
+
+        // Only apply a tiny +/-2 sample nudge if ring buffer approaches empty or overflow
+        let driftOffset = 0;
+        const avail = workletReady
+          ? workletActualAvail
+          : ((audioWriteIdx - audioReadIdx + AUDIO_BUFFER_SIZE) % AUDIO_BUFFER_SIZE);
+        if (avail >= 0) {
+          if (avail < sr * 0.016) driftOffset = 2;
+          else if (avail > sr * 0.088) driftOffset = -2;
+        }
+
+        const needsResample = speed !== 1 || driftOffset !== 0 || Math.abs(batchCount - exactBaseOut) > 10;
+        let outCount = batchCount;
+        let srcL = batchL;
+        let srcR = batchR;
+
+        if (needsResample) {
+          outCount = Math.max(64, Math.min(FRAME_BATCH_MAX, Math.round(exactBaseOut) + driftOffset));
+          const ratio = batchCount / outCount;
+          for (let i = 0; i < outCount; i++) {
+            const pos = i * ratio;
+            const idx = pos | 0;
+            const frac = pos - idx;
+            const nextIdx = idx + 1 < batchCount ? idx + 1 : idx;
+            resampledL[i] = batchL[idx] + (batchL[nextIdx] - batchL[idx]) * frac;
+            resampledR[i] = batchR[idx] + (batchR[nextIdx] - batchR[idx]) * frac;
+          }
+          srcL = resampledL;
+          srcR = resampledR;
+        }
+        batchCount = 0;
+
+        if (workletReady && workletNode) {
+          const lCopy = srcL.slice(0, outCount);
+          const rCopy = srcR.slice(0, outCount);
+          workletNode.port.postMessage({ type: 'samples', l: lCopy, r: rCopy }, [lCopy.buffer, rCopy.buffer]);
+          return;
+        }
+
+        for (let i = 0; i < outCount; i++) {
+          const nextWrite = (audioWriteIdx + 1) % AUDIO_BUFFER_SIZE;
+          if (nextWrite === audioReadIdx) {
+            audioReadIdx = (audioReadIdx + 1) % AUDIO_BUFFER_SIZE;
+          }
+          audioSamplesL[audioWriteIdx] = srcL[i];
+          audioSamplesR[audioWriteIdx] = srcR[i];
+          audioWriteIdx = nextWrite;
+        }
+      }
+
+      // ============================================================
+      // 5. TOAST & ERROR FEEDBACK
+      // ============================================================
+      let toastTimeout = null;
+      function showToast(msg, durationMs = 2600) {
+        els.statusToast.textContent = msg;
+        els.statusToast.classList.remove('hidden');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          els.statusToast.classList.add('hidden');
+        }, durationMs);
+      }
+
+      function showLibraryError(msg) {
+        els.libraryErrorBox.textContent = msg;
+        els.libraryErrorBox.classList.remove('hidden');
+      }
+
+      function clearLibraryError() {
+        els.libraryErrorBox.classList.add('hidden');
+        els.libraryErrorBox.textContent = '';
+      }
+
+      // ============================================================
+      // 6. CHEATS ENGINE (Game Genie + VCT Automático Integrado)
+      // ============================================================
+      const GG_ALPHABET = 'APZLGITYEOXUKSVN';
+      let activeRomCheatsByAddr = new Map();
+      let activeRamCheats = [];
+
+      function decodeGameGenieCode(raw) {
+        const clean = String(raw || '').toUpperCase().replace(/[^A-Z]/g, '');
+        if (clean.length !== 6 && clean.length !== 8) {
+          throw new Error(`Código inválido "${raw}". Usa formato XXXX-XXXX o 6 letras.`);
+        }
+        const n = [];
+        for (let i = 0; i < clean.length; i++) {
+          const idx = GG_ALPHABET.indexOf(clean[i]);
+          if (idx === -1) {
+            throw new Error(`Carácter no válido "${clean[i]}" en "${raw}". Solo letras: ${GG_ALPHABET}`);
+          }
+          n.push(idx);
+        }
+
+        const address = 0x8000 |
+          ((n[3] & 7) << 12) |
+          ((n[5] & 7) << 8) | ((n[4] & 8) << 8) |
+          ((n[2] & 7) << 4) | ((n[1] & 8) << 4) |
+          (n[4] & 7) | (n[3] & 8);
+
+        let data, compare = null;
+        if (clean.length === 6) {
+          data = ((n[1] & 7) << 4) | ((n[0] & 8) << 4) | (n[0] & 7) | (n[5] & 8);
+        } else {
+          data = ((n[1] & 7) << 4) | ((n[0] & 8) << 4) | (n[0] & 7) | (n[7] & 8);
+          compare = ((n[7] & 7) << 4) | ((n[6] & 8) << 4) | (n[6] & 7) | (n[5] & 8);
+        }
+
+        const formatted = clean.length === 8 ? `${clean.slice(0, 4)}-${clean.slice(4)}` : clean;
+        return { rawCode: formatted, address, data, compare };
+      }
+
+      function normalizeCheatRecord(ch, fallbackSource = 'manual') {
+        if (!ch) return null;
+        const codes = [];
+        if (Array.isArray(ch.codes) && ch.codes.length > 0) {
+          for (const c of ch.codes) {
+            const addr = Number(c.address);
+            const data = Number(c.data);
+            if (!Number.isFinite(addr) || !Number.isFinite(data)) continue;
+            codes.push({
+              rawCode: String(c.rawCode || c.code || `0x${(addr & 0xFFFF).toString(16).toUpperCase().padStart(4, '0')}`),
+              address: addr & 0xFFFF,
+              data: data & 0xFF,
+              compare: (c.compare !== null && c.compare !== undefined && c.compare !== '') ? (Number(c.compare) & 0xFF) : null
+            });
+          }
+        } else if (Number.isFinite(Number(ch.address)) && Number.isFinite(Number(ch.data))) {
+          codes.push({
+            rawCode: String(ch.code || `0x${(Number(ch.address) & 0xFFFF).toString(16).toUpperCase().padStart(4, '0')}`),
+            address: Number(ch.address) & 0xFFFF,
+            data: Number(ch.data) & 0xFF,
+            compare: (ch.compare !== null && ch.compare !== undefined && ch.compare !== '') ? (Number(ch.compare) & 0xFF) : null
+          });
+        }
+        if (codes.length === 0) return null;
+        return {
+          id: ch.id || `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+          builtinKey: ch.builtinKey || '',
+          name: String(ch.name || codes[0].rawCode || 'Truco').trim(),
+          gameName: String(ch.gameName || '').trim(),
+          enabled: !!ch.enabled,
+          source: ch.source || fallbackSource,
+          codes
+        };
+      }
+
+      function parseNumericCheatField(valStr, formatHint = '') {
+        if (valStr === null || valStr === undefined) return null;
+        const s = String(valStr).trim();
+        if (!s) return null;
+        if (/^0x/i.test(s)) {
+          const n = parseInt(s.slice(2), 16);
+          return Number.isNaN(n) ? null : n;
+        }
+        if (s.startsWith('$')) {
+          const n = parseInt(s.slice(1), 16);
+          return Number.isNaN(n) ? null : n;
+        }
+        if (/h$/i.test(s)) {
+          const n = parseInt(s.slice(0, -1), 16);
+          return Number.isNaN(n) ? null : n;
+        }
+        if (/^dec/i.test(formatHint)) {
+          const n = parseInt(s, 10);
+          return Number.isNaN(n) ? null : n;
+        }
+        const n = parseInt(s, 16);
+        return Number.isNaN(n) ? null : n;
+      }
+
+      // Curated, verified built-in VirtuaNES (.vct) cheat database per game
+      const BUILTIN_VCT_CHEATS = [
+        {
+          id: 'smb1',
+          title: 'Super Mario Bros.',
+          aliases: ['super mario bros', 'super mario brothers', 'smb', 'smb1', 'super mario bros 1'],
+          vct: [
+            '#0\t075A-01-08\tVidas infinitas (9 vidas)',
+            '#0\t0756-01-02\tSiempre Mario de Fuego',
+            '#0\t079F-01-05\tInvencibilidad (Estrella)',
+            '#0\t075E-01-63\t99 Monedas',
+            '#0\tSXIOPO\tVidas infinitas (Game Genie)'
+          ].join('\n')
+        },
+        {
+          id: 'smb2',
+          title: 'Super Mario Bros. 2',
+          aliases: ['super mario bros 2', 'super mario brothers 2', 'smb2'],
+          vct: [
+            '#0\t04ED-01-09\tVidas infinitas (RAM)',
+            '#0\t04EE-01-09\tContínuos infinitos',
+            '#0\tAEZUXTPA\tSalud infinita',
+            '#0\tGZPOXXSE\tMega salto'
+          ].join('\n')
+        },
+        {
+          id: 'smb3',
+          title: 'Super Mario Bros. 3',
+          aliases: ['super mario bros 3', 'super mario brothers 3', 'smb3'],
+          vct: [
+            '#0\t0736-01-09\tVidas infinitas (RAM)',
+            '#0\tSLXPLOVS\tVidas infinitas (Game Genie)',
+            '#0\tELKZYVEK\tSúper salto',
+            '#0\tLEUXKGAA\tEmpezar con Mario Mapache',
+            '#0\tIEUXKGAA\tEmpezar con Traje Tanooki',
+            '#0\tTEUXKGAA\tEmpezar con Traje Martillo'
+          ].join('\n')
+        },
+        {
+          id: 'contra',
+          title: 'Contra',
+          aliases: ['contra', 'probotector', 'gryzor'],
+          vct: [
+            '#0\t0032-01-1E\t30 Vidas (Jugador 1)',
+            '#0\t0033-01-1E\t30 Vidas (Jugador 2)',
+            '#0\t00AA-01-13\tArma Spread + Disparo Rápido',
+            '#0\tSLAIUZ\tVidas infinitas (Game Genie)'
+          ].join('\n')
+        },
+        {
+          id: 'super_c',
+          title: 'Super C',
+          aliases: ['super c', 'super contra', 'probotector 2'],
+          vct: [
+            '#0\t0050-01-1E\t30 Vidas (Jugador 1)',
+            '#0\tAEXTLIZE\tEmpezar con 9 vidas',
+            '#0\tSZOVXZVG\tContínuos infinitos',
+            '#0\tTEEVIIZA\tEmpezar con 9 contínuos'
+          ].join('\n')
+        },
+        {
+          id: 'megaman1',
+          title: 'Mega Man',
+          aliases: ['mega man', 'megaman', 'rockman', 'mega man 1', 'rockman 1'],
+          vct: [
+            '#0\tSXKAAKVK\tEnergía infinita',
+            '#0\tAANLLLZA\tInvencibilidad',
+            '#0\tSXNZXTVG\tMunición de armas especiales infinita'
+          ].join('\n')
+        },
+        {
+          id: 'megaman2',
+          title: 'Mega Man 2',
+          aliases: ['mega man 2', 'megaman 2', 'rockman 2'],
+          vct: [
+            '#0\t00A8-01-09\tVidas infinitas (RAM)',
+            '#0\t06C0-01-1C\tEnergía infinita (RAM)',
+            '#0\tSXUGTPVG\tVidas infinitas (Game Genie)',
+            '#0\tSXXTPSSE\tEnergía infinita (Game Genie)',
+            '#0\tLZVSSZYZ\tDisparo en ráfaga'
+          ].join('\n')
+        },
+        {
+          id: 'megaman3',
+          title: 'Mega Man 3',
+          aliases: ['mega man 3', 'megaman 3', 'rockman 3'],
+          vct: [
+            '#0\t00AE-01-09\tVidas infinitas (RAM)',
+            '#0\tSXUOPGVG\tVidas infinitas (Game Genie)',
+            '#0\tPANAVALE\tEmpezar con 9 vidas'
+          ].join('\n')
+        },
+        {
+          id: 'megaman4',
+          title: 'Mega Man 4',
+          aliases: ['mega man 4', 'megaman 4', 'rockman 4'],
+          vct: [
+            '#0\tSZUGUAVG\tVidas infinitas',
+            '#0\tGXENESOO\tEnergía de armas infinita',
+            '#0\tGXVEIPSA\tInvencibilidad contra enemigos',
+            '#0\tAEOAIEPA\tMega disparo instantáneo'
+          ].join('\n')
+        },
+        {
+          id: 'megaman5',
+          title: 'Mega Man 5',
+          aliases: ['mega man 5', 'megaman 5', 'rockman 5'],
+          vct: [
+            '#0\tGXXAAIVG\tVidas infinitas',
+            '#0\tGXSEYZSA\tEnergía infinita',
+            '#0\tVAKSUTEA\tEmpezar con 6 Tanques E'
+          ].join('\n')
+        },
+        {
+          id: 'megaman6',
+          title: 'Mega Man 6',
+          aliases: ['mega man 6', 'megaman 6', 'rockman 6'],
+          vct: [
+            '#0\tGXEAKYST\tEnergía infinita',
+            '#0\tAAUKVIZE\tEmpezar con 9 vidas',
+            '#0\tLOOEKGPP\tDisparos normales más fuertes'
+          ].join('\n')
+        },
+        {
+          id: 'castlevania1',
+          title: 'Castlevania',
+          aliases: ['castlevania', 'castlevania 1', 'akumajou dracula'],
+          vct: [
+            '#0\t002A-01-09\tVidas infinitas (RAM)',
+            '#0\t0045-01-40\tSalud infinita (RAM)',
+            '#0\t0071-01-63\t99 Corazones (RAM)',
+            '#0\tOXNGLZVK\tVidas infinitas (Game Genie)',
+            '#0\tSXXXYAAX\tTiempo infinito',
+            '#0\tGZOGYUSE\tConservar arma secundaria al morir'
+          ].join('\n')
+        },
+        {
+          id: 'castlevania3',
+          title: "Castlevania III: Dracula's Curse",
+          aliases: ['castlevania 3', 'castlevania 3 dracula s curse', 'castlevania 3 draculas curse'],
+          vct: [
+            '#0\tOXEEZZSE\tSalud infinita'
+          ].join('\n')
+        },
+        {
+          id: 'zelda1',
+          title: 'The Legend of Zelda',
+          aliases: ['legend of zelda', 'the legend of zelda', 'zelda', 'zelda 1'],
+          vct: [
+            '#0\t066D-01-FF\t255 Rupias (RAM)',
+            '#0\t066E-01-09\t9 Llaves (RAM)',
+            '#0\t0658-01-08\t8 Bombas (RAM)',
+            '#0\tAVVLAUSZ\tInvencibilidad (sin daño)',
+            '#0\tNYKPOYZX\tEmpezar con 16 corazones',
+            '#0\tSZNZVOVK\tBombas infinitas',
+            '#0\tSZVXASVK\tCompras gratis'
+          ].join('\n')
+        },
+        {
+          id: 'zelda2',
+          title: 'Zelda II: The Adventure of Link',
+          aliases: ['zelda 2', 'zelda 2 the adventure of link', 'adventure of link'],
+          vct: [
+            '#0\t0774-01-FF\tSalud máxima (RAM)',
+            '#0\t0773-01-FF\tMagia máxima (RAM)',
+            '#0\t0700-01-09\tVidas infinitas (RAM)',
+            '#0\tSZKGKXVK\tVidas infinitas (Game Genie)',
+            '#0\tSXNASSSE\tMagia infinita'
+          ].join('\n')
+        },
+        {
+          id: 'metroid',
+          title: 'Metroid',
+          aliases: ['metroid'],
+          vct: [
+            '#0\tPEOIOYAA\tEnergía infinita',
+            '#0\tOPOEYXOO\tEmpezar con 99 misiles',
+            '#0\tAAUILYZA\tInvencibilidad',
+            '#0\tAPUXYVGA\tSaltos más altos'
+          ].join('\n')
+        },
+        {
+          id: 'kirby',
+          title: "Kirby's Adventure",
+          aliases: ['kirby s adventure', 'kirbys adventure', 'kirby adventure', 'kirby'],
+          vct: [
+            '#0\t05E7-01-09\tVidas infinitas (RAM)',
+            '#0\tSXSZPKSE\tSalud infinita',
+            '#0\tSXUOPKSE\tVolar indefinidamente'
+          ].join('\n')
+        },
+        {
+          id: 'ninja_gaiden1',
+          title: 'Ninja Gaiden',
+          aliases: ['ninja gaiden', 'ninja gaiden 1', 'shadow warriors', 'ninja ryukenden'],
+          vct: [
+            '#0\t0076-01-09\tVidas infinitas (RAM)',
+            '#0\t0065-01-10\tSalud infinita (RAM)',
+            '#0\t0064-01-63\t99 Ninpo (RAM)',
+            '#0\tSXEKVLVG\tVidas infinitas (Game Genie)',
+            '#0\tSZEXILSA\tEnergía infinita',
+            '#0\tSZVZIIVG\tTiempo infinito'
+          ].join('\n')
+        },
+        {
+          id: 'ninja_gaiden2',
+          title: 'Ninja Gaiden II: The Dark Sword of Chaos',
+          aliases: ['ninja gaiden 2', 'ninja gaiden 2 the dark sword of chaos', 'shadow warriors 2'],
+          vct: [
+            '#0\t007B-01-09\tVidas infinitas (RAM)',
+            '#0\tSXXGXAVG\tVidas infinitas (Game Genie)',
+            '#0\tSZNGKGSA\tCasi invencible',
+            '#0\tSXVKLTVG\tTiempo detenido',
+            '#0\tGXKKUIVA\tConservar poderes Ninja'
+          ].join('\n')
+        },
+        {
+          id: 'battletoads',
+          title: 'Battletoads',
+          aliases: ['battletoads'],
+          vct: [
+            '#0\t0011-01-09\tVidas infinitas (RAM)',
+            '#0\tAEUZITPA\tVidas infinitas (Game Genie)',
+            '#0\tAOUKXNAA\tDoble energía al comer moscas'
+          ].join('\n')
+        },
+        {
+          id: 'ducktales',
+          title: 'DuckTales',
+          aliases: ['ducktales', 'duck tales'],
+          vct: [
+            '#0\t00CA-01-09\tVidas infinitas (RAM)',
+            '#0\tSXUIEKVK\tVidas infinitas (Game Genie)',
+            '#0\tATVVXLEZ\tSalud infinita',
+            '#0\tOVUVAZSV\tTiempo detenido'
+          ].join('\n')
+        },
+        {
+          id: 'chip_dale',
+          title: "Chip 'n Dale Rescue Rangers",
+          aliases: ['chip n dale rescue rangers', 'chip and dale rescue rangers', 'chip n dale'],
+          vct: [
+            '#0\tAOEITEEN\tEnergía infinita',
+            '#0\tATUEENSL\tCongelar bulldogs mecánicos'
+          ].join('\n')
+        },
+        {
+          id: 'batman',
+          title: 'Batman: The Video Game',
+          aliases: ['batman', 'batman the video game'],
+          vct: [
+            '#0\t00B7-01-09\tVidas infinitas (RAM)',
+            '#0\t00B5-01-08\tSalud infinita (RAM)',
+            '#0\t00B8-01-63\tMunición infinita (RAM)',
+            '#0\tSZUGGTVG\tVidas infinitas (Game Genie)',
+            '#0\tSXEPOGSA\tArmas infinitas'
+          ].join('\n')
+        },
+        {
+          id: 'double_dragon1',
+          title: 'Double Dragon',
+          aliases: ['double dragon', 'double dragon 1'],
+          vct: [
+            '#0\t0043-01-09\tVidas infinitas (RAM)',
+            '#0\tAAUNYLPA\tTiempo detenido',
+            '#0\tAEUTLZZE\tEmpezar con 9 vidas'
+          ].join('\n')
+        },
+        {
+          id: 'double_dragon2',
+          title: 'Double Dragon II: The Revenge',
+          aliases: ['double dragon 2', 'double dragon 2 the revenge'],
+          vct: [
+            '#0\t0432-01-09\tVidas infinitas (RAM)',
+            '#0\tSZEKZKVK\tVidas infinitas (Game Genie)'
+          ].join('\n')
+        },
+        {
+          id: 'tmnt1',
+          title: 'Teenage Mutant Ninja Turtles',
+          aliases: ['teenage mutant ninja turtles', 'tmnt', 'teenage mutant hero turtles'],
+          vct: [
+            '#0\tAOSOUAST\tEnergía infinita',
+            '#0\tSXOPPIAX\tInvencibilidad',
+            '#0\tZUNOATGP\tRecoger 50 armas por ítem'
+          ].join('\n')
+        },
+        {
+          id: 'tmnt2',
+          title: 'Teenage Mutant Ninja Turtles II: The Arcade Game',
+          aliases: ['teenage mutant ninja turtles 2', 'teenage mutant ninja turtles 2 the arcade game', 'tmnt 2', 'teenage mutant hero turtles 2'],
+          vct: [
+            '#0\t058E-01-09\tVidas infinitas (RAM)'
+          ].join('\n')
+        },
+        {
+          id: 'kid_icarus',
+          title: 'Kid Icarus',
+          aliases: ['kid icarus', 'hikari shinwa'],
+          vct: [
+            '#0\tSZUIKLSA\tSin daño de enemigos normales',
+            '#0\tSKXGUYVG\tSin daño de trampas del suelo',
+            '#0\tOTXSVLON\tInvencible ante enemigos'
+          ].join('\n')
+        },
+        {
+          id: 'blaster_master',
+          title: 'Blaster Master',
+          aliases: ['blaster master', 'choh wakusei senki metalfight'],
+          vct: [
+            '#0\t03FB-01-09\tVidas infinitas (RAM)',
+            '#0\t00C2-01-08\tEnergía del tanque infinita (RAM)',
+            '#0\tSZUGYIVG\tVidas infinitas (Game Genie)',
+            '#0\tGXKPEOVK\tThunderbreak infinito'
+          ].join('\n')
+        },
+        {
+          id: 'gradius',
+          title: 'Gradius',
+          aliases: ['gradius', 'nemesis'],
+          vct: [
+            '#0\tSXOOYYVI\tVidas infinitas (Ambos jugadores)',
+            '#0\tAENELZLE\tEmpezar con 9 vidas',
+            '#0\tKOXOLYSP\tConservar cápsulas de poder'
+          ].join('\n')
+        },
+        {
+          id: 'bubble_bobble',
+          title: 'Bubble Bobble',
+          aliases: ['bubble bobble'],
+          vct: [
+            '#0\t002E-01-09\tVidas infinitas (RAM)',
+            '#0\tAUOIAIEY\tInvencibilidad',
+            '#0\tPAUKEZLE\tEmpezar con 9 vidas'
+          ].join('\n')
+        },
+        {
+          id: 'bomberman',
+          title: 'Bomberman',
+          aliases: ['bomberman', 'dynablaster'],
+          vct: [
+            '#0\t0068-01-09\tVidas infinitas (RAM)',
+            '#0\t0057-01-09\t9 Bombas simultáneas (RAM)',
+            '#0\t0058-01-05\tFuego de largo alcance (RAM)',
+            '#0\t005D-01-01\tDetonador remoto (RAM)'
+          ].join('\n')
+        },
+        {
+          id: 'excitebike',
+          title: 'Excitebike',
+          aliases: ['excitebike'],
+          vct: [
+            '#0\tSXXTYUVV\tSin sobrecalentamiento del motor',
+            '#0\tYEXIKOYA\tRecuperación rápida tras caída'
+          ].join('\n')
+        },
+        {
+          id: 'pacman',
+          title: 'Pac-Man',
+          aliases: ['pac man', 'pacman'],
+          vct: [
+            '#0\t0067-01-05\tVidas infinitas (RAM)'
+          ].join('\n')
+        },
+        {
+          id: 'kung_fu',
+          title: 'Kung Fu',
+          aliases: ['kung fu', 'spartan x'],
+          vct: [
+            '#0\t0056-01-09\tVidas infinitas (RAM)',
+            '#0\t04A6-01-24\tSalud infinita (RAM)'
+          ].join('\n')
+        },
+        {
+          id: 'adventure_island',
+          title: 'Adventure Island',
+          aliases: ['adventure island', 'takahashi meijin no bouken jima'],
+          vct: [
+            '#0\t003F-01-09\tVidas infinitas (RAM)',
+            '#0\t0077-01-10\tEnergía infinita (RAM)'
+          ].join('\n')
+        }
+      ];
+
+      function parseVctTokenToCodes(rawToken) {
+        const clean = String(rawToken || '').trim();
+        if (!clean) return [];
+
+        const segments = clean.split('+').map(s => s.trim()).filter(Boolean);
+        const decoded = [];
+
+        for (const seg of segments) {
+          // 1) VirtuaNES / EmuCheat: ADDR-LEN-VAL (e.g. 075A-01-09, 075A-02-03E7, 0075A-11-99)
+          const ecMatch = seg.match(/^(?:0x|\$)?([0-9A-Fa-f]{1,5})-(\d{1,2})-([0-9A-Fa-f]{1,8})$/);
+          if (ecMatch) {
+            const baseAddr = parseInt(ecMatch[1], 16) & 0xFFFF;
+            const lenField = parseInt(ecMatch[2], 10);
+            const valHex = ecMatch[3];
+            const valNum = parseInt(valHex, 16) >>> 0;
+            let byteCount = (lenField % 10) || 1;
+            if (byteCount === 1 && valHex.length > 2) {
+              byteCount = Math.ceil(valHex.length / 2);
+            }
+            byteCount = Math.min(4, Math.max(1, byteCount));
+            for (let b = 0; b < byteCount; b++) {
+              const addr = (baseAddr + b) & 0xFFFF;
+              const byteVal = (valNum >>> (b * 8)) & 0xFF;
+              decoded.push({
+                rawCode: b === 0 ? seg.toUpperCase() : `${seg.toUpperCase()}+${b}`,
+                address: addr,
+                data: byteVal,
+                compare: null
+              });
+            }
+            continue;
+          }
+
+          // 2) RetroArch / FCEUX hex: ADDR:VAL or ADDR:CMP:VAL
+          const colonParts = seg.split(':');
+          if (colonParts.length === 2 || colonParts.length === 3) {
+            const a = parseNumericCheatField(colonParts[0]);
+            const c = colonParts.length === 3 ? parseNumericCheatField(colonParts[1]) : null;
+            const d = parseNumericCheatField(colonParts[colonParts.length - 1]);
+            if (a !== null && d !== null) {
+              decoded.push({
+                rawCode: seg.toUpperCase(),
+                address: a & 0xFFFF,
+                data: d & 0xFF,
+                compare: c !== null ? (c & 0xFF) : null
+              });
+              continue;
+            }
+          }
+
+          // 3) Game Genie code (6 or 8 letters, with or without dash)
+          if (/^[A-Za-z-]{6,9}$/.test(seg)) {
+            try {
+              decoded.push(decodeGameGenieCode(seg));
+              continue;
+            } catch (_) {}
+          }
+
+          return [];
+        }
+        return decoded;
+      }
+
+      function expandMultiByteHexCheat(baseAddr, valStr, rawLabel) {
+        const cleanHex = String(valStr || '').replace(/^(?:0x|\$)/i, '').replace(/h$/i, '').trim();
+        if (!/^[0-9A-Fa-f]{1,8}$/.test(cleanHex)) return [];
+        const valNum = parseInt(cleanHex, 16) >>> 0;
+        const byteCount = Math.min(4, Math.max(1, Math.ceil(cleanHex.length / 2)));
+        const out = [];
+        for (let b = 0; b < byteCount; b++) {
+          out.push({
+            rawCode: b === 0 ? rawLabel : `${rawLabel}+${b}`,
+            address: (baseAddr + b) & 0xFFFF,
+            data: (valNum >>> (b * 8)) & 0xFF,
+            compare: null
+          });
+        }
+        return out;
+      }
+
+      function parseVctCheats(vctText, targetSource = 'vct-builtin') {
+        const raw = String(vctText || '').replace(/^\uFEFF/, '').trim();
+        if (!raw) {
+          throw new Error('Lista de trucos VCT vacía.');
+        }
+
+        // Guard against unreadable binary VCT dumps
+        let nullCount = 0;
+        const probeLen = Math.min(raw.length, 256);
+        for (let i = 0; i < probeLen; i++) {
+          if (raw.charCodeAt(i) === 0) nullCount++;
+        }
+        if (nullCount > 4) {
+          throw new Error('El archivo .vct binario antiguo no es texto plano compatible.');
+        }
+
+        const lines = raw.split(/\r?\n/);
+        const results = [];
+        const gamesSeen = new Set();
+        let skipped = 0;
+        let currentSectionGame = '';
+        let sawExplicitEnable = false;
+
+        for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
+          let line = lines[lineIdx].trim();
+          if (!line) continue;
+          if (line.startsWith(';') || line.startsWith('//')) continue;
+
+          // Optional [Section] header (game name)
+          const secMatch = line.match(/^\[([^\]]+)\]$/);
+          if (secMatch && !/^\[[ xX]\]$/.test(line)) {
+            const secName = secMatch[1].trim();
+            if (!/^(general|virtuanes|cheats?|nes|settings)$/i.test(secName)) {
+              currentSectionGame = secName;
+              gamesSeen.add(secName);
+            }
+            continue;
+          }
+
+          let enabled = false;
+          let hasLineEnableFlag = false;
+
+          // VirtuaNES standard prefix: #1 or #0 followed by tab/space/comma
+          const hashMatch = line.match(/^#([01])(?:[\s,]+(.*))?$/);
+          if (hashMatch) {
+            enabled = hashMatch[1] === '1';
+            hasLineEnableFlag = true;
+            sawExplicitEnable = true;
+            line = (hashMatch[2] || '').trim();
+          } else {
+            const boxMatch = line.match(/^\[([xX ])\]\s*(.*)$/);
+            if (boxMatch) {
+              enabled = boxMatch[1].toLowerCase() === 'x';
+              hasLineEnableFlag = true;
+              sawExplicitEnable = true;
+              line = (boxMatch[2] || '').trim();
+            }
+          }
+
+          if (!line) continue;
+
+          let decodedCodes = [];
+          let desc = '';
+
+          // Split by tabs first (VirtuaNES 0.9x), then fallback to whitespace/comma splitting
+          const tabCols = line.includes('\t') ? line.split('\t').map(s => s.trim()).filter(Boolean) : null;
+          const cols = tabCols || line.split(/[\s,]+/).filter(Boolean);
+
+          if (cols.length > 0) {
+            // Case 1: Leading token is ADDR-LEN-VAL, ADDR:VAL, or Game Genie (optionally chained with +)
+            const firstCodes = parseVctTokenToCodes(cols[0]);
+            if (firstCodes.length > 0) {
+              decodedCodes = firstCodes;
+              desc = cols.slice(1).join(' ').trim();
+            }
+
+            // Case 2: VirtuaNES tab-table Type + Size + Addr + Val + Desc (e.g. #1\t0\t1\t075A\t09\tLives)
+            if (decodedCodes.length === 0 && cols.length >= 4 &&
+                /^[0-9]$/.test(cols[0]) && /^[0-4]$/.test(cols[1]) &&
+                /^(?:0x|\$)?[0-9A-Fa-f]{2,5}$/.test(cols[2]) &&
+                /^(?:0x|\$)?[0-9A-Fa-f]{1,8}$/.test(cols[3])) {
+              const addr = parseNumericCheatField(cols[2]);
+              if (addr !== null) {
+                const rawLbl = `0x${(addr & 0xFFFF).toString(16).toUpperCase().padStart(4, '0')}:${cols[3].toUpperCase()}`;
+                decodedCodes = expandMultiByteHexCheat(addr & 0xFFFF, cols[3], rawLbl);
+                desc = cols.slice(4).join(' ').trim();
+              }
+            }
+
+            // Case 3: VirtuaNES Addr + Val + [Flags] + Desc (e.g. #1\t075A\t09\t0\t0\tLives or 075A\t09\tLives)
+            if (decodedCodes.length === 0 && cols.length >= 2 &&
+                /^(?:0x|\$)?[0-9A-Fa-f]{3,5}$/.test(cols[0]) &&
+                /^(?:0x|\$)?[0-9A-Fa-f]{1,8}$/.test(cols[1])) {
+              const addr = parseNumericCheatField(cols[0]);
+              if (addr !== null) {
+                const rawLbl = `0x${(addr & 0xFFFF).toString(16).toUpperCase().padStart(4, '0')}:${cols[1].toUpperCase()}`;
+                decodedCodes = expandMultiByteHexCheat(addr & 0xFFFF, cols[1], rawLbl);
+                let descStart = 2;
+                while (descStart < cols.length - 1 && /^[0-4]{1,2}$/.test(cols[descStart])) {
+                  descStart++;
+                }
+                desc = cols.slice(descStart).join(' ').trim();
+              }
+            }
+
+            // Case 4: Name = Code or Name \t Code or Name, Code
+            if (decodedCodes.length === 0 && cols.length >= 2) {
+              for (let ci = cols.length - 1; ci >= 1; ci--) {
+                const candidate = parseVctTokenToCodes(cols[ci]);
+                if (candidate.length > 0) {
+                  decodedCodes = candidate;
+                  desc = cols.slice(0, ci).join(' ').replace(/[=:]+$/, '').trim();
+                  break;
+                }
+              }
+            }
+          }
+
+          // Case 5: Single line "Description = CODE" without spaces around '='
+          if (decodedCodes.length === 0 && line.includes('=')) {
+            const eqIdx = line.lastIndexOf('=');
+            const rhs = line.slice(eqIdx + 1).trim();
+            const lhs = line.slice(0, eqIdx).trim();
+            const rhsCodes = parseVctTokenToCodes(rhs);
+            if (rhsCodes.length > 0) {
+              decodedCodes = rhsCodes;
+              desc = lhs;
+            }
+          }
+
+          if (decodedCodes.length === 0) {
+            if (hasLineEnableFlag) skipped++;
+            continue;
+          }
+
+          results.push({
+            id: `vct_${Date.now()}_${results.length}_${Math.random().toString(36).slice(2, 7)}`,
+            name: desc || decodedCodes.map(c => c.rawCode).join(' + '),
+            gameName: currentSectionGame,
+            enabled: hasLineEnableFlag ? enabled : false,
+            source: targetSource,
+            codes: decodedCodes
+          });
+        }
+
+        if (results.length === 0) {
+          throw new Error('No se encontraron códigos o direcciones NES compatibles en la entrada VCT.');
+        }
+
+        return { cheats: results, skipped, gamesCount: gamesSeen.size };
+      }
+
+      function normalizeTitleForMatch(str) {
+        return String(str || '')
+          .replace(/\.(nes|zip)$/i, '')
+          .replace(/,\s*(the|a|an)(?=\s*\(|\s*\[|$)/i, '')
+          .replace(/\([^)]*\)|\[[^\]]*\]/g, ' ')
+          .toLowerCase()
+          .replace(/\biii\b/g, '3')
+          .replace(/\bii\b/g, '2')
+          .replace(/\biv\b/g, '4')
+          .replace(/\bvi\b/g, '6')
+          .replace(/^the\s+/i, '')
+          .replace(/[^a-z0-9]+/g, ' ')
+          .trim();
+      }
+
+      function extractSequelNumber(normTitle) {
+        const m = normTitle.match(/\b([2-9])\b/g);
+        return m ? m.join(',') : '';
+      }
+
+      function findBuiltinVctEntryForRom(romName) {
+        const romNorm = normalizeTitleForMatch(romName);
+        if (!romNorm) return null;
+
+        // Pass 1: exact normalized match against any alias
+        for (const entry of BUILTIN_VCT_CHEATS) {
+          for (const alias of entry.aliases) {
+            if (romNorm === alias) return entry;
+          }
+        }
+
+        // Pass 2: longest word-boundary alias match with matching sequel number (avoids SMB1 matching SMB3)
+        const romNum = extractSequelNumber(romNorm);
+        let bestEntry = null;
+        let bestLen = 0;
+
+        for (const entry of BUILTIN_VCT_CHEATS) {
+          for (const alias of entry.aliases) {
+            if (alias.length < 4) continue;
+            const aliasNum = extractSequelNumber(alias);
+            if (romNum !== aliasNum) continue;
+            const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const wordRe = new RegExp(`(?:^| )${escaped}(?:$| )`);
+            if (wordRe.test(romNorm) && alias.length > bestLen) {
+              bestLen = alias.length;
+              bestEntry = entry;
+            }
+          }
+        }
+        return bestEntry;
+      }
+
+      function rebuildActiveCheatCaches() {
+        const romMap = new Map();
+        const ramList = [];
+
+        for (let i = 0; i < state.cheats.length; i++) {
+          const ch = state.cheats[i];
+          if (!ch || !ch.enabled || !Array.isArray(ch.codes)) continue;
+          for (let j = 0; j < ch.codes.length; j++) {
+            const c = ch.codes[j];
+            const addr = c.address & 0xFFFF;
+            const entry = { data: c.data & 0xFF, compare: c.compare };
+            if (addr >= 0x8000) {
+              let arr = romMap.get(addr);
+              if (!arr) {
+                arr = [];
+                romMap.set(addr, arr);
+              }
+              arr.push(entry);
+            } else {
+              ramList.push({ address: addr, data: entry.data, compare: entry.compare });
+            }
+          }
+        }
+
+        activeRomCheatsByAddr = romMap;
+        activeRamCheats = ramList;
+      }
+
+      function syncActiveCheats() {
+        if (!state.nes || !state.nes.cpu || !state.nes.cpu.mem || activeRamCheats.length === 0) return;
+        const mem = state.nes.cpu.mem;
+
+        // Apply active RAM / WRAM cheats safely (never touch 6502 stack $0100-$01FF or I/O $2000-$5FFF)
+        for (let i = 0; i < activeRamCheats.length; i++) {
+          const ch = activeRamCheats[i];
+          const addr = ch.address;
+          if (addr < 0x2000) {
+            const eff = addr & 0x07FF;
+            if (eff >= 0x0100 && eff <= 0x01FF) continue;
+            if (ch.compare === null || mem[eff] === ch.compare) {
+              mem[eff] = ch.data;
+            }
+          } else if (addr >= 0x6000 && addr < 0x8000) {
+            if (ch.compare === null || mem[addr] === ch.compare) {
+              mem[addr] = ch.data;
+              if (state.nes.mmap && state.nes.mmap.prgRam) {
+                state.nes.mmap.prgRam[addr - 0x6000] = ch.data;
+              }
+            }
+          }
+        }
+      }
+
+      function hookGameGenieMapper() {
+        rebuildActiveCheatCaches();
+        if (!state.nes || !state.nes.mmap) {
+          syncActiveCheats();
+          return;
+        }
+        const mmap = state.nes.mmap;
+        if (!mmap.__ggHooked) {
+          const origLoad = mmap.load.bind(mmap);
+          mmap.__ggOriginalLoad = origLoad;
+          mmap.load = function(address) {
+            const addr = address & 0xFFFF;
+            const rawVal = origLoad(addr);
+            if (addr >= 0x8000 && activeRomCheatsByAddr.size > 0) {
+              const patches = activeRomCheatsByAddr.get(addr);
+              if (patches) {
+                for (let i = 0; i < patches.length; i++) {
+                  const p = patches[i];
+                  if (p.compare === null || rawVal === p.compare) {
+                    return p.data;
+                  }
+                }
+              }
+            }
+            return rawVal;
+          };
+          mmap.__ggHooked = true;
+        }
+        syncActiveCheats();
+      }
+
+      function saveCheatsForRom() {
+        if (!state.currentRomId) return;
+        try {
+          localStorage.setItem(`nes_cheats_${state.currentRomId}`, JSON.stringify(state.cheats));
+        } catch (_) {}
+      }
+
+      function loadCheatsForRom(romId, romName = '') {
+        let saved = [];
+        try {
+          const raw = localStorage.getItem(`nes_cheats_${romId}`);
+          const parsed = raw ? JSON.parse(raw) : [];
+          if (Array.isArray(parsed)) {
+            saved = parsed.map(c => normalizeCheatRecord(c, 'manual')).filter(Boolean);
+          }
+        } catch {
+          saved = [];
+        }
+
+        // Preserve manual cheats + toggle state of any built-in VCT cheats
+        const manualCheats = saved.filter(c => c.source === 'manual');
+        const savedEnabledByKey = new Map();
+        saved.forEach(c => {
+          if (c.builtinKey) savedEnabledByKey.set(c.builtinKey, !!c.enabled);
+          else savedEnabledByKey.set(c.name, !!c.enabled);
+        });
+
+        const builtinCheats = [];
+        const entry = findBuiltinVctEntryForRom(romName || state.currentRomName);
+        if (entry) {
+          try {
+            const parsedVct = parseVctCheats(entry.vct, 'vct-builtin');
+            parsedVct.cheats.forEach((ch, idx) => {
+              const bKey = `${entry.id}_${idx}`;
+              ch.id = `builtin_${bKey}`;
+              ch.builtinKey = bKey;
+              ch.gameName = entry.title;
+              ch.source = 'vct-builtin';
+              ch.enabled = savedEnabledByKey.has(bKey)
+                ? savedEnabledByKey.get(bKey)
+                : (savedEnabledByKey.has(ch.name) ? savedEnabledByKey.get(ch.name) : false);
+              builtinCheats.push(ch);
+            });
+          } catch (_) {}
+        }
+
+        state.cheats = [...builtinCheats, ...manualCheats];
+        rebuildActiveCheatCaches();
+        renderCheatsList();
+      }
+
+      function formatCheatCodePreview(ch) {
+        if (!ch.codes || ch.codes.length === 0) return '';
+        if (ch.codes.length === 1) {
+          const c = ch.codes[0];
+          const addrStr = `0x${c.address.toString(16).toUpperCase().padStart(4, '0')}`;
+          const dataStr = c.data.toString(16).toUpperCase().padStart(2, '0');
+          return c.rawCode && !c.rawCode.startsWith('0x') ? `${c.rawCode} (${addrStr}→${dataStr})` : `${addrStr}→${dataStr}`;
+        }
+        return `${ch.codes.length} códigos (${ch.codes[0].rawCode}...)`;
+      }
+
+      function renderCheatsList() {
+        const hasCheats = state.cheats.length > 0;
+        els.gameCheatsCount.textContent = String(state.cheats.length);
+        els.btnGameCheatsEnableAll.classList.toggle('hidden', !hasCheats);
+        els.btnGameCheatsDisableAll.classList.toggle('hidden', !hasCheats);
+
+        if (!hasCheats) {
+          const msg = state.currentRomId
+            ? 'Sin trucos VCT integrados para esta ROM. Puedes agregar códigos manuales arriba.'
+            : 'Carga una ROM para ver automáticamente sus trucos VCT.';
+          els.cheatsList.innerHTML = `<div class="text-[11px] text-gray-500">${msg}</div>`;
+          return;
+        }
+        els.cheatsList.innerHTML = '';
+        state.cheats.forEach((ch) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#151519] border border-[#2F2F39] text-xs';
+
+          const left = document.createElement('label');
+          left.className = 'flex items-center gap-2 min-w-0 flex-1 cursor-pointer';
+
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = !!ch.enabled;
+          cb.className = 'accent-[#E60012] w-4 h-4 shrink-0';
+
+          const info = document.createElement('div');
+          info.className = 'min-w-0';
+          const titleEl = document.createElement('div');
+          titleEl.className = 'font-bold text-white text-[11px] truncate';
+          titleEl.textContent = ch.name;
+          const subEl = document.createElement('div');
+          subEl.className = 'text-[10px] text-gray-400 font-mono truncate';
+          subEl.textContent = formatCheatCodePreview(ch);
+          info.appendChild(titleEl);
+          info.appendChild(subEl);
+
+          left.appendChild(cb);
+          left.appendChild(info);
+
+          cb.addEventListener('change', (e) => {
+            ch.enabled = e.target.checked;
+            saveCheatsForRom();
+            hookGameGenieMapper();
+            showToast(ch.enabled ? `Truco activado: ${ch.name}` : `Truco desactivado: ${ch.name}`, 1600);
+          });
+
+          row.appendChild(left);
+
+          if (ch.source === 'vct-builtin') {
+            const tag = document.createElement('span');
+            tag.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#202026] border border-[#32323C] text-amber-300 shrink-0';
+            tag.textContent = 'VCT';
+            row.appendChild(tag);
+          } else {
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'text-red-400 hover:text-red-300 font-bold text-xs px-2 py-0.5 shrink-0';
+            delBtn.textContent = '✕';
+            delBtn.addEventListener('click', () => {
+              state.cheats = state.cheats.filter(c => c.id !== ch.id);
+              saveCheatsForRom();
+              hookGameGenieMapper();
+              renderCheatsList();
+            });
+            row.appendChild(delBtn);
+          }
+
+          els.cheatsList.appendChild(row);
+        });
+      }
+
+      // ============================================================
+      // 7. CORE JSNES ENGINE & MAPPER VALIDATION
+      // ============================================================
+      function loadScriptUrl(url) {
+        return new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = url;
+          s.async = true;
+          s.onload = () => resolve();
+          s.onerror = () => reject(new Error(`Fallo al cargar ${url}`));
+          document.head.appendChild(s);
+        });
+      }
+
+      async function ensureJsnesLoaded() {
+        if (window.jsnes && window.jsnes.NES) return;
+        const sources = [
+          'jsnes.min.js',
+          'https://cdn.jsdelivr.net/npm/jsnes@1.2.1/dist/jsnes.min.js',
+          'https://unpkg.com/jsnes@1.2.1/dist/jsnes.min.js',
+          'https://cdnjs.cloudflare.com/ajax/libs/jsnes/1.2.1/jsnes.min.js'
+        ];
+        for (const url of sources) {
+          try {
+            await loadScriptUrl(url);
+            if (window.jsnes && window.jsnes.NES) return;
+          } catch (_) {}
+        }
+        throw new Error('No se pudo cargar el núcleo jsnes.');
+      }
+
+      async function ensureNesInstance(forceNew = false) {
+        await ensureJsnesLoaded();
+        registerBasicMMC5IfMissing();
+        if (!state.nes || forceNew) {
+          state.nes = new window.jsnes.NES({
+            sampleRate: getTargetSampleRate(),
+            onFrame: (frameBuffer) => {
+              state.latestFrameBuffer = frameBuffer;
+              state.hasPendingFrame = true;
+            },
+            onAudioSample: (left, right) => {
+              pushAudioSample(left, right);
+            }
+          });
+        }
+        return state.nes;
+      }
+
+      function presentPendingFrame() {
+        const fb = state.latestFrameBuffer;
+        if (!fb) return;
+        for (let i = 0; i < 61440; i++) {
+          buf32[i] = 0xFF000000 | fb[i];
+        }
+        ctx.putImageData(imageData, 0, 0);
+        state.hasPendingFrame = false;
+        state.hasDrawnAnyFrame = true;
+      }
+
+      function parseInesInfo(bytes) {
+        if (bytes.length < 16 || bytes[0] !== 0x4E || bytes[1] !== 0x45 || bytes[2] !== 0x53 || bytes[3] !== 0x1A) {
+          throw new Error('Archivo inválido: no tiene cabecera iNES válida ("NES\\x1A").');
+        }
+        if (bytes[4] === 0) {
+          throw new Error('La ROM no contiene bancos PRG válidos.');
+        }
+        let mapperId = (bytes[6] >> 4) & 0x0F;
+        const isNes2 = (bytes[7] & 0x0C) === 0x08;
+        const headerTailClean = bytes[12] === 0 && bytes[13] === 0 && bytes[14] === 0 && bytes[15] === 0;
+        if (isNes2 || headerTailClean) {
+          mapperId |= (bytes[7] & 0xF0);
+        }
+        const mapperName = MAPPER_NAMES[mapperId] || `Mapper #${mapperId}`;
+        return { mapperId, mapperName };
+      }
+
+      function uint8ToBinaryString(bytes) {
+        const CHUNK = 0x8000;
+        let parts = [];
+        for (let i = 0; i < bytes.length; i += CHUNK) {
+          parts.push(String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK)));
+        }
+        return parts.join('');
+      }
+
+      async function hashBytes(bytes) {
+        let h = 2166136261;
+        const step = Math.max(1, Math.floor(bytes.length / 4096));
+        for (let i = 0; i < bytes.length; i += step) {
+          h ^= bytes[i];
+          h = Math.imul(h, 16777619);
+        }
+        return `rom_${(h >>> 0).toString(16)}_${bytes.length}`;
+      }
+
+      function attachBasicMMC5(nes) {
+        if (!nes || !nes.rom || !nes.rom.valid) return false;
+        const rom = nes.rom;
+        const romCount = rom.romCount || 1;
+        const vromCount = rom.vromCount || 0;
+
+        const mmap = {
+          nes,
+          prgRam: new Array(0x2000).fill(0),
+          exRam: new Array(1024).fill(0),
+          mulA: 0,
+          mulB: 0,
+          irqScanline: 0,
+          irqEnable: 0,
+          irqPending: 0,
+          reset() {
+            this.mulA = 0;
+            this.mulB = 0;
+            this.exRam.fill(0);
+          },
+          load8kPrg(bank, addr) {
+            if (!rom.rom || romCount === 0) return;
+            const total8k = romCount * 2;
+            const b = ((bank % total8k) + total8k) % total8k;
+            const prg16kIdx = b >> 1;
+            const offset = (b & 1) * 0x2000;
+            const src = rom.rom[prg16kIdx];
+            if (!src) return;
+            const mem = nes.cpu.mem;
+            for (let i = 0; i < 0x2000; i++) {
+              mem[addr + i] = src[offset + i];
+            }
+          },
+          load1kChr(bank, addr) {
+            if (!rom.vrom || vromCount === 0) return;
+            const total1k = vromCount * 4;
+            const b = ((bank % total1k) + total1k) % total1k;
+            const chr4kIdx = b >> 2;
+            const offset = (b & 3) * 0x0400;
+            const src = rom.vrom[chr4kIdx];
+            if (!src) return;
+            const vram = nes.ppu.vramMem;
+            for (let i = 0; i < 0x0400; i++) {
+              vram[addr + i] = src[offset + i];
+            }
+          },
+          loadROM() {
+            this.load8kPrg(0, 0x8000);
+            this.load8kPrg(1, 0xA000);
+            this.load8kPrg(romCount * 2 - 2, 0xC000);
+            this.load8kPrg(romCount * 2 - 1, 0xE000);
+            for (let i = 0; i < 8; i++) this.load1kChr(i, i * 0x0400);
+            nes.ppu.triggerRendering?.();
+          },
+          load(address) {
+            address &= 0xFFFF;
+            if (address === 0x5204) {
+              const v = this.irqPending ? 0x80 : 0x00;
+              this.irqPending = 0;
+              return v;
+            }
+            if (address === 0x5205) return (this.mulA * this.mulB) & 0xFF;
+            if (address === 0x5206) return ((this.mulA * this.mulB) >> 8) & 0xFF;
+            if (address >= 0x5C00 && address <= 0x5FFF) return this.exRam[address - 0x5C00];
+            if (address >= 0x6000 && address < 0x8000) return this.prgRam[address - 0x6000];
+            if (address >= 0x8000) return nes.cpu.mem[address];
+            if (address > 0x4017) return nes.cpu.mem[address];
+            if (address >= 0x2000) return nes.ppu.readRegister(address);
+            return 0;
+          },
+          write(address, value) {
+            address &= 0xFFFF;
+            if (address < 0x2000) { nes.cpu.mem[address & 0x7FF] = value; return; }
+            if (address <= 0x4017) { nes.ppu.writeRegister?.(address, value); return; }
+            if (address >= 0x5114 && address <= 0x5117) {
+              this.load8kPrg(value & 0x7F, 0x8000 + (address - 0x5114) * 0x2000);
+              return;
+            }
+            if (address >= 0x5120 && address <= 0x5127) {
+              this.load1kChr(value, (address - 0x5120) * 0x0400);
+              return;
+            }
+            if (address === 0x5203) { this.irqScanline = value; return; }
+            if (address === 0x5204) { this.irqEnable = value & 0x80; return; }
+            if (address === 0x5205) { this.mulA = value; return; }
+            if (address === 0x5206) { this.mulB = value; return; }
+            if (address >= 0x5C00 && address <= 0x5FFF) { this.exRam[address - 0x5C00] = value; return; }
+            if (address >= 0x6000 && address < 0x8000) { this.prgRam[address - 0x6000] = value; }
+          },
+          clockIrqCounter() {},
+          latchAccess() {}
+        };
+        nes.reset();
+        nes.mmap = mmap;
+        mmap.loadROM();
+        nes.ppu.setMirroring(rom.getMirroringType());
+        return true;
+      }
+
+      async function persistLoadedRomBackground(romId, fileName, bytes, mapperId, mapperName) {
+        try {
+          const existing = await dbGet('roms', romId);
+          const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+          await dbPut('romBlobs', { id: romId, data: buf });
+          await dbPut('roms', {
+            id: romId,
+            name: fileName,
+            size: bytes.length,
+            mapperId,
+            mapperName,
+            addedAt: existing ? existing.addedAt : Date.now(),
+            lastPlayedAt: Date.now()
+          });
+          await refreshLibraryUI();
+        } catch (dbErr) {
+          console.warn('IndexedDB save warning:', dbErr);
+        }
+      }
+
+      async function getRomBlobBytes(romMeta) {
+        const blobRec = await dbGet('romBlobs', romMeta.id);
+        if (blobRec && blobRec.data) {
+          return new Uint8Array(blobRec.data);
+        }
+        if (romMeta.data) {
+          return new Uint8Array(romMeta.data);
+        }
+        throw new Error('No se encontraron los datos de la ROM guardada.');
+      }
+
+      async function loadRomBytes(bytes, fileName, persist = true, prebuiltBinString = null) {
+        clearLibraryError();
+        initAudio();
+        const { mapperId, mapperName } = parseInesInfo(bytes);
+
+        // Reuse already-instantiated NES core when present so switching/importing starts instantly
+        const nes = await ensureNesInstance(false);
+
+        if (state.isRunning && state.currentRomId) {
+          void saveStateToSlot('auto', true);
+        }
+
+        resetAudioBuffers();
+        const romId = await hashBytes(bytes);
+        const binString = prebuiltBinString || uint8ToBinaryString(bytes);
+
+        try {
+          nes.loadROM(binString);
+        } catch (err) {
+          if (mapperId === 5 && attachBasicMMC5(nes)) {
+            nes.romData = binString;
+          } else {
+            const errText = err && err.message ? err.message : String(err);
+            const isUnsupported = /not supported/i.test(errText);
+            const msg = isUnsupported
+              ? `Mapper no soportado por JSNES: ${mapperName} (ID ${mapperId}). Soportados: NROM (0), MMC1 (1), UxROM (2), CNROM (3), MMC3 (4), MMC5 básico (5), AxROM (7), Color Dreams (11), BNROM (34), GxROM (66), JF-11 (140).`
+              : `Error al cargar la ROM (${mapperName}): ${errText}`;
+            showLibraryError(msg);
+            showToast(msg, 4000);
+            throw new Error(msg);
+          }
+        }
+
+        state.currentRomId = romId;
+        state.currentRomName = fileName.replace(/\.(nes|zip)$/i, '');
+        state.isRunning = true;
+        state.isPaused = false;
+        state.pausedBeforeModal = false;
+        state.frameAccumulator = 0;
+        state.lastFrameTime = performance.now();
+        state.latestFrameBuffer = null;
+        state.hasPendingFrame = false;
+        state.appliedButtonState.clear();
+
+        loadCheatsForRom(romId, state.currentRomName);
+        hookGameGenieMapper();
+        syncNesSampleRate();
+
+        els.emptyOverlay.classList.add('hidden');
+        els.emptyOverlay.style.display = 'none';
+        els.pauseOverlay.classList.add('hidden');
+        els.pauseOverlay.style.display = 'none';
+        els.romTitleBadge.textContent = state.currentRomName;
+        els.romTitleBadge.classList.remove('hidden');
+        els.savestateRomLabel.textContent = state.currentRomName;
+        els.btnPause.textContent = '⏸';
+
+        fitTvBezel();
+        closeAllModals();
+
+        // Render first frame immediately so gameplay starts without waiting on IndexedDB
+        try {
+          syncActiveCheats();
+          nes.frame();
+          flushFrameAudio();
+          presentPendingFrame();
+        } catch (err) {
+          showToast(`Error de ejecución: ${err.message || err}`, 4000);
+        }
+
+        const cheatNote = state.cheats.length > 0 ? ` • ${state.cheats.length} trucos VCT` : '';
+        showToast(`Cargado: ${state.currentRomName} (${mapperName})${cheatNote}`);
+
+        // Persist ROM & refresh UI asynchronously after gameplay has started
+        setTimeout(() => {
+          if (persist) {
+            void persistLoadedRomBackground(romId, fileName, bytes, mapperId, mapperName);
+          }
+          void refreshSaveStatesUI();
+        }, 16);
+      }
+
+      // ============================================================
+      // 8. FILE IMPORT (.NES & .ZIP WITH NATIVE & CENTRAL DIR FALLBACK)
+      // ============================================================
+      function uint8ToBase64(bytes) {
+        const CHUNK = 0x8000;
+        let bin = '';
+        for (let i = 0; i < bytes.length; i += CHUNK) {
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK));
+        }
+        return btoa(bin);
+      }
+
+      function base64ToUint8(b64) {
+        const bin = atob(b64);
+        const len = bin.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+          bytes[i] = bin.charCodeAt(i);
+        }
+        return bytes;
+      }
+
+      function hasInesMagic(bytes) {
+        return bytes && bytes.length >= 16 &&
+          bytes[0] === 0x4E && bytes[1] === 0x45 && bytes[2] === 0x53 && bytes[3] === 0x1A;
+      }
+
+      async function extractFirstNesFromZip(arrayBuffer) {
+        const rawBytes = new Uint8Array(arrayBuffer);
+
+        // 1) Native Android ZipInputStream bridge (works 100% offline & handles all ZIP variants)
+        if (window.AndroidBridge && typeof window.AndroidBridge.unzipFirstNes === 'function') {
+          const resJson = window.AndroidBridge.unzipFirstNes(uint8ToBase64(rawBytes));
+          const res = JSON.parse(resJson);
+          if (res.error) throw new Error(res.error);
+          return { bytes: base64ToUint8(res.base64), fileName: res.fileName || 'juego.nes' };
+        }
+
+        // 2) JSZip (if loaded from CDN)
+        if (window.JSZip) {
+          const zip = await window.JSZip.loadAsync(arrayBuffer);
+          const files = Object.values(zip.files).filter(f => !f.dir);
+          const nesEntries = files.filter(f => /\.nes$/i.test(f.name));
+          if (nesEntries.length > 0) {
+            const entry = nesEntries[0];
+            const u8 = await entry.async('uint8array');
+            const baseName = entry.name.split('/').pop() || 'juego.nes';
+            return { bytes: u8, fileName: baseName };
+          }
+          for (const entry of files) {
+            const u8 = await entry.async('uint8array');
+            if (hasInesMagic(u8)) {
+              const baseName = (entry.name.split('/').pop() || 'juego') + '.nes';
+              return { bytes: u8, fileName: baseName };
+            }
+          }
+          throw new Error('El archivo .zip no contiene ningún archivo .nes.');
+        }
+
+        // 3) Pure-JS Central Directory ZIP parser + DecompressionStream('deflate-raw')
+        const view = new DataView(arrayBuffer);
+        let eocdOffset = -1;
+        const minOffset = Math.max(0, rawBytes.length - 65557);
+        for (let i = rawBytes.length - 22; i >= minOffset; i--) {
+          if (view.getUint32(i, true) === 0x06054B50) {
+            eocdOffset = i;
+            break;
+          }
+        }
+
+        const extractMethod = async (compMethod, compData, baseName) => {
+          if (compMethod === 0) {
+            return { bytes: compData.slice(), fileName: baseName };
+          } else if (compMethod === 8 && typeof DecompressionStream !== 'undefined') {
+            const ds = new DecompressionStream('deflate-raw');
+            const stream = new Blob([compData]).stream().pipeThrough(ds);
+            const decompressed = await new Response(stream).arrayBuffer();
+            return { bytes: new Uint8Array(decompressed), fileName: baseName };
+          }
+          throw new Error('Método de compresión ZIP no soportado.');
+        };
+
+        if (eocdOffset !== -1) {
+          const cdOffset = view.getUint32(eocdOffset + 16, true);
+          const cdEntries = view.getUint16(eocdOffset + 10, true);
+          let ptr = cdOffset;
+          let fallbackCandidate = null;
+
+          for (let idx = 0; idx < cdEntries && ptr + 46 <= rawBytes.length; idx++) {
+            if (view.getUint32(ptr, true) !== 0x02014B50) break;
+            const compMethod = view.getUint16(ptr + 10, true);
+            const compSize = view.getUint32(ptr + 20, true);
+            const nameLen = view.getUint16(ptr + 28, true);
+            const extraLen = view.getUint16(ptr + 30, true);
+            const commentLen = view.getUint16(ptr + 32, true);
+            const localHeaderOffset = view.getUint32(ptr + 42, true);
+            const entryName = new TextDecoder().decode(rawBytes.subarray(ptr + 46, ptr + 46 + nameLen));
+            ptr += 46 + nameLen + extraLen + commentLen;
+
+            if (entryName.endsWith('/')) continue;
+            if (localHeaderOffset + 30 > rawBytes.length) continue;
+            if (view.getUint32(localHeaderOffset, true) !== 0x04034B50) continue;
+
+            const lhNameLen = view.getUint16(localHeaderOffset + 26, true);
+            const lhExtraLen = view.getUint16(localHeaderOffset + 28, true);
+            const dataStart = localHeaderOffset + 30 + lhNameLen + lhExtraLen;
+            const compData = rawBytes.subarray(dataStart, dataStart + compSize);
+            const baseName = entryName.split('/').pop() || 'juego.nes';
+
+            if (/\.nes$/i.test(entryName)) {
+              return await extractMethod(compMethod, compData, baseName);
+            }
+            if (!fallbackCandidate) {
+              fallbackCandidate = { compMethod, compData, baseName: `${baseName}.nes` };
+            }
+          }
+
+          if (fallbackCandidate) {
+            const extracted = await extractMethod(
+              fallbackCandidate.compMethod,
+              fallbackCandidate.compData,
+              fallbackCandidate.baseName
+            );
+            if (hasInesMagic(extracted.bytes)) return extracted;
+          }
+        }
+
+        throw new Error('No se encontró ningún archivo .nes dentro del .zip.');
+      }
+
+      async function handleImportedFile(file) {
+        if (!file) return;
+        clearLibraryError();
+        try {
+          const buf = await file.arrayBuffer();
+          const head = new Uint8Array(buf, 0, Math.min(4, buf.byteLength));
+          const isZipMagic = head.length >= 4 && head[0] === 0x50 && head[1] === 0x4B &&
+            ((head[2] === 0x03 && head[3] === 0x04) || (head[2] === 0x05 && head[3] === 0x06));
+
+          if (/\.zip$/i.test(file.name) || isZipMagic) {
+            showToast('Descomprimiendo ZIP...');
+            const { bytes, fileName } = await extractFirstNesFromZip(buf);
+            await loadRomBytes(bytes, fileName, true);
+          } else {
+            await loadRomBytes(new Uint8Array(buf), file.name, true);
+          }
+        } catch (err) {
+          const msg = err.message || 'No se pudo abrir el archivo.';
+          showLibraryError(msg);
+          showToast(msg, 3800);
+        }
+      }
+
+      async function loadExampleHomebrewRom() {
+        clearLibraryError();
+        showToast('Descargando ROM homebrew legal...');
+        for (const candidate of SAMPLE_ROM_URLS) {
+          try {
+            const resp = await fetch(candidate.url, { mode: 'cors' });
+            if (!resp.ok) continue;
+            const buf = await resp.arrayBuffer();
+            const bytes = new Uint8Array(buf);
+            parseInesInfo(bytes);
+            await loadRomBytes(bytes, candidate.name, true);
+            return;
+          } catch (e) {
+            // Try next fallback URL
+          }
+        }
+        const errMsg = 'No se pudo descargar la ROM homebrew de ejemplo. Verifica tu conexión a internet o importa un archivo .nes/.zip local.';
+        showLibraryError(errMsg);
+        showToast('Sin conexión para ROM de ejemplo', 3200);
+      }
+
+      // ============================================================
+      // 9. SAVE STATES (3 SLOTS + AUTO-SAVE)
+      // ============================================================
+      function captureThumbnailDataUrl() {
+        const tmp = document.createElement('canvas');
+        tmp.width = 128;
+        tmp.height = 120;
+        const tctx = tmp.getContext('2d');
+        tctx.imageSmoothingEnabled = false;
+        tctx.drawImage(canvas, 0, 0, 128, 120);
+        return tmp.toDataURL('image/png');
+      }
+
+      async function saveStateToSlot(slotId, silent = false) {
+        if (!state.isRunning || !state.nes || !state.currentRomId) {
+          if (!silent) showToast('Carga una ROM primero');
+          return;
+        }
+        const targetRomId = state.currentRomId;
+        try {
+          const snapshot = state.nes.toJSON();
+          const key = `${targetRomId}__${slotId}`;
+          const thumbData = silent ? null : captureThumbnailDataUrl();
+          const existing = silent ? await dbGet('savestates', key) : null;
+          await dbPut('savestates', {
+            key,
+            romId: targetRomId,
+            slotId: String(slotId),
+            timestamp: Date.now(),
+            thumb: silent ? (existing ? existing.thumb : null) : thumbData,
+            snapshot
+          });
+          if (!silent) {
+            showToast(slotId === 'auto' ? 'Auto-save actualizado' : `Guardado en Slot ${slotId}`);
+            await refreshSaveStatesUI();
+          }
+        } catch (err) {
+          if (!silent) showToast('Error al guardar estado');
+        }
+      }
+
+      async function loadStateFromSlot(slotId) {
+        if (!state.isRunning || !state.nes || !state.currentRomId) {
+          showToast('Carga una ROM primero');
+          return;
+        }
+        const key = `${state.currentRomId}__${slotId}`;
+        const record = await dbGet('savestates', key);
+        if (!record || !record.snapshot) {
+          showToast(`Slot ${slotId} vacío`);
+          return;
+        }
+        try {
+          state.nes.fromJSON(record.snapshot);
+          hookGameGenieMapper();
+          state.isPaused = false;
+          els.pauseOverlay.classList.add('hidden');
+          els.btnPause.textContent = '⏸';
+          closeAllModals();
+          showToast(slotId === 'auto' ? 'Auto-save cargado' : `Slot ${slotId} cargado`);
+        } catch (err) {
+          showToast('Estado incompatible con esta versión');
+        }
+      }
+
+      async function refreshSaveStatesUI() {
+        const slots = [
+          { id: 'auto', label: 'Auto-Save' },
+          { id: '1', label: 'Slot 1' },
+          { id: '2', label: 'Slot 2' },
+          { id: '3', label: 'Slot 3' }
+        ];
+        els.savestateSlots.innerHTML = '';
+
+        for (const slot of slots) {
+          let record = null;
+          if (state.currentRomId) {
+            record = await dbGet('savestates', `${state.currentRomId}__${slot.id}`);
+          }
+          const timeStr = record ? new Date(record.timestamp).toLocaleString('es-ES', {
+            day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+          }) : 'Vacío';
+
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 p-2 rounded-lg bg-[#16161B] border border-[#2D2D37]';
+          row.innerHTML = `
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${record && record.thumb
+                ? `<img src="${record.thumb}" alt="${slot.label}" class="w-12 h-11 rounded border border-[#3E3E4A] object-cover shrink-0" />`
+                : `<div class="w-12 h-11 rounded bg-[#111] border border-[#2A2A32] flex items-center justify-center text-[10px] text-gray-500 shrink-0">--</div>`
+              }
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-white">${slot.label}</div>
+                <div class="text-[11px] text-gray-400 truncate">${timeStr}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-action="save" class="px-2.5 py-1.5 rounded-lg bg-[#E60012] hover:bg-[#B8000E] text-white text-[11px] font-bold">Guardar</button>
+              <button type="button" data-action="load" ${record ? '' : 'disabled'} class="px-2.5 py-1.5 rounded-lg bg-[#2B2B35] hover:bg-[#383845] disabled:opacity-40 text-white text-[11px] font-bold">Cargar</button>
+            </div>
+          `;
+          row.querySelector('[data-action="save"]').addEventListener('click', () => saveStateToSlot(slot.id));
+          row.querySelector('[data-action="load"]').addEventListener('click', () => loadStateFromSlot(slot.id));
+          els.savestateSlots.appendChild(row);
+        }
+      }
+
+      // ============================================================
+      // 10. LIBRARY & RECENTS UI
+      // ============================================================
+      function formatBytes(bytes) {
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+      }
+
+      async function refreshLibraryUI() {
+        const allRoms = await dbGetAll('roms');
+        allRoms.sort((a, b) => (b.lastPlayedAt || b.addedAt || 0) - (a.lastPlayedAt || a.addedAt || 0));
+
+        els.libraryCountBadge.textContent = `${allRoms.length} ROM${allRoms.length === 1 ? '' : 's'}`;
+
+        const launchSavedRom = async (rom) => {
+          const bytes = await getRomBlobBytes(rom);
+          await loadRomBytes(bytes, rom.name, true);
+        };
+
+        // Recientes (últimos 5)
+        const recents = allRoms.filter(r => r.lastPlayedAt).slice(0, 5);
+        if (recents.length === 0) {
+          els.recentsList.innerHTML = '<div class="p-2.5 rounded-lg bg-[#202026] border border-[#2E2E37]">Aún no has jugado ninguna ROM.</div>';
+          els.heroRecentsWrap.classList.add('hidden');
+        } else {
+          els.recentsList.innerHTML = '';
+          els.heroRecentsList.innerHTML = '';
+          els.heroRecentsWrap.classList.remove('hidden');
+
+          recents.forEach(rom => {
+            const cleanName = rom.name.replace(/\.(nes|zip)$/i, '');
+            const pill = document.createElement('button');
+            pill.type = 'button';
+            pill.className = 'w-full flex items-center justify-between px-3 py-2 rounded-lg bg-[#202026] hover:bg-[#2B2B33] border border-[#32323C] text-left';
+            pill.innerHTML = `
+              <span class="font-bold text-gray-100 truncate pr-2">${cleanName}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#E60012] text-white shrink-0">Jugar ▶</span>
+            `;
+            pill.addEventListener('click', () => launchSavedRom(rom));
+            els.recentsList.appendChild(pill);
+
+            const heroBtn = document.createElement('button');
+            heroBtn.type = 'button';
+            heroBtn.className = 'px-2.5 py-1 rounded-full bg-[#24242C] hover:bg-[#E60012] border border-[#3A3A45] text-[11px] font-bold text-gray-200 truncate max-w-[130px]';
+            heroBtn.textContent = cleanName;
+            heroBtn.addEventListener('click', () => launchSavedRom(rom));
+            els.heroRecentsList.appendChild(heroBtn);
+          });
+        }
+
+        // Mis Juegos completos
+        if (allRoms.length === 0) {
+          els.gamesList.innerHTML = '<div class="p-3 rounded-lg bg-[#202026] border border-[#2E2E37]">Importa archivos .nes o .zip para guardarlos aquí sin conexión.</div>';
+          return;
+        }
+
+        els.gamesList.innerHTML = '';
+        allRoms.forEach(rom => {
+          const item = document.createElement('div');
+          item.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#202026] border border-[#30303A]';
+          item.innerHTML = `
+            <div class="min-w-0">
+              <div class="font-bold text-white text-xs truncate">${rom.name}</div>
+              <div class="text-[11px] text-gray-400 mt-0.5 flex items-center gap-2">
+                <span>${formatBytes(rom.size)}</span>
+                <span class="px-1.5 py-0.2 rounded bg-[#141418] border border-[#32323C] text-[10px] text-amber-300">${rom.mapperName || 'iNES'}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-act="play" class="px-3 py-1.5 rounded-lg bg-[#E60012] hover:bg-[#B8000E] text-white text-xs font-extrabold">Jugar</button>
+              <button type="button" data-act="del" class="px-2.5 py-1.5 rounded-lg bg-[#2B2B33] hover:bg-red-900/70 text-gray-300 text-xs font-bold">Eliminar</button>
+            </div>
+          `;
+          item.querySelector('[data-act="play"]').addEventListener('click', () => launchSavedRom(rom));
+          item.querySelector('[data-act="del"]').addEventListener('click', async () => {
+            await dbDelete('roms', rom.id);
+            await dbDelete('romBlobs', rom.id).catch(() => {});
+            await refreshLibraryUI();
+            showToast('ROM eliminada');
+          });
+          els.gamesList.appendChild(item);
+        });
+      }
+
+      // ============================================================
+      // 11. INPUT HANDLING (Touch Multi-Point, Keyboard, Gamepad API)
+      // ============================================================
+      function getNesControllerButton(name) {
+        if (!window.jsnes || !window.jsnes.Controller) return null;
+        const C = window.jsnes.Controller;
+        switch (name) {
+          case 'A': return C.BUTTON_A;
+          case 'B': return C.BUTTON_B;
+          case 'SELECT': return C.BUTTON_SELECT;
+          case 'START': return C.BUTTON_START;
+          case 'UP': return C.BUTTON_UP;
+          case 'DOWN': return C.BUTTON_DOWN;
+          case 'LEFT': return C.BUTTON_LEFT;
+          case 'RIGHT': return C.BUTTON_RIGHT;
+          default: return null;
+        }
+      }
+
+      const ALL_NES_BTN_NAMES = ['A', 'B', 'SELECT', 'START', 'UP', 'DOWN', 'LEFT', 'RIGHT'];
+
+      function syncControllerButtons() {
+        if (!state.nes || !state.isRunning) return;
+        const touch = state.activeInputs.touch;
+        const keyboard = state.activeInputs.keyboard;
+        const gamepad = state.activeInputs.gamepad;
+        const applied = state.appliedButtonState;
+
+        // Turbo A / B pulsing at ~15 Hz (on 2 frames, off 2 frames)
+        const turboHigh = (state.turboTick & 3) < 2;
+        const turboA = state.turboAHeld && turboHigh;
+        const turboB = state.turboBHeld && turboHigh;
+
+        for (let i = 0; i < ALL_NES_BTN_NAMES.length; i++) {
+          const name = ALL_NES_BTN_NAMES[i];
+          const btnId = getNesControllerButton(name);
+          if (btnId === null) continue;
+          const isDown = touch.has(name) || keyboard.has(name) || gamepad.has(name) ||
+            (name === 'A' && turboA) || (name === 'B' && turboB);
+          const wasDown = applied.has(name);
+          if (isDown && !wasDown) {
+            state.nes.buttonDown(1, btnId);
+            applied.add(name);
+          } else if (!isDown && wasDown) {
+            state.nes.buttonUp(1, btnId);
+            applied.delete(name);
+          }
+        }
+      }
+
+      function hapticPulse() {
+        if (navigator.vibrate) {
+          try { navigator.vibrate(8); } catch {}
+        }
+      }
+
+      // 8-way Multi-Touch D-Pad with sliding thumb support
+      const dpadEl = document.getElementById('dpad');
+      const dpadVisuals = {
+        UP: document.getElementById('dpad-up'),
+        DOWN: document.getElementById('dpad-down'),
+        LEFT: document.getElementById('dpad-left'),
+        RIGHT: document.getElementById('dpad-right')
+      };
+      const dpadPointers = new Map();
+
+      function updateDpadFromPointers() {
+        const dirs = new Set();
+        const rect = dpadEl.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const deadzone = rect.width * 0.14;
+
+        for (const pos of dpadPointers.values()) {
+          const dx = pos.x - cx;
+          const dy = pos.y - cy;
+          if (Math.hypot(dx, dy) < deadzone) continue;
+          const angle = Math.atan2(dy, dx) * (180 / Math.PI); // -180 to 180
+          if (angle >= -157.5 && angle <= -22.5) dirs.add('UP');
+          if (angle >= 22.5 && angle <= 157.5) dirs.add('DOWN');
+          if (angle >= -67.5 && angle <= 67.5) dirs.add('RIGHT');
+          if (angle >= 112.5 || angle <= -112.5) dirs.add('LEFT');
+        }
+
+        ['UP', 'DOWN', 'LEFT', 'RIGHT'].forEach(d => {
+          const had = state.activeInputs.touch.has(d);
+          if (dirs.has(d)) {
+            state.activeInputs.touch.add(d);
+            dpadVisuals[d].classList.add('pressed');
+            if (!had) hapticPulse();
+          } else {
+            state.activeInputs.touch.delete(d);
+            dpadVisuals[d].classList.remove('pressed');
+          }
+        });
+        syncControllerButtons();
+      }
+
+      dpadEl.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        initAudio();
+        dpadEl.setPointerCapture(e.pointerId);
+        dpadPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        updateDpadFromPointers();
+      });
+      dpadEl.addEventListener('pointermove', (e) => {
+        if (!dpadPointers.has(e.pointerId)) return;
+        e.preventDefault();
+        dpadPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        updateDpadFromPointers();
+      });
+      const releaseDpadPointer = (e) => {
+        if (!dpadPointers.has(e.pointerId)) return;
+        dpadPointers.delete(e.pointerId);
+        updateDpadFromPointers();
+      };
+      dpadEl.addEventListener('pointerup', releaseDpadPointer);
+      dpadEl.addEventListener('pointercancel', releaseDpadPointer);
+
+      // Tactile Action Buttons (A, B, Turbo A, Turbo B, Start, Select)
+      document.querySelectorAll('[data-nes]').forEach(btn => {
+        const key = btn.getAttribute('data-nes');
+        const activePointers = new Set();
+
+        const setDown = (down) => {
+          if (down) {
+            btn.classList.add('pressed');
+            if (key === 'TURBO_A') state.turboAHeld = true;
+            else if (key === 'TURBO_B') state.turboBHeld = true;
+            else state.activeInputs.touch.add(key);
+            hapticPulse();
+          } else {
+            btn.classList.remove('pressed');
+            if (key === 'TURBO_A') state.turboAHeld = false;
+            else if (key === 'TURBO_B') state.turboBHeld = false;
+            else state.activeInputs.touch.delete(key);
+          }
+          syncControllerButtons();
+        };
+
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          initAudio();
+          btn.setPointerCapture(e.pointerId);
+          activePointers.add(e.pointerId);
+          if (activePointers.size === 1) setDown(true);
+        });
+        const release = (e) => {
+          if (!activePointers.has(e.pointerId)) return;
+          activePointers.delete(e.pointerId);
+          if (activePointers.size === 0) setDown(false);
+        };
+        btn.addEventListener('pointerup', release);
+        btn.addEventListener('pointercancel', release);
+      });
+
+      // Keyboard Support (Arrow Keys, Z=B, X=A, Enter=Start, Shift=Select, P=Pause)
+      const KEY_MAP = {
+        ArrowUp: 'UP',
+        ArrowDown: 'DOWN',
+        ArrowLeft: 'LEFT',
+        ArrowRight: 'RIGHT',
+        KeyZ: 'B',
+        KeyX: 'A',
+        Enter: 'START',
+        ShiftLeft: 'SELECT',
+        ShiftRight: 'SELECT'
+      };
+
+      window.addEventListener('keydown', (e) => {
+        if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+        initAudio();
+        if (e.code === 'KeyP' && !e.repeat) {
+          e.preventDefault();
+          togglePause();
+          return;
+        }
+        const nesBtn = KEY_MAP[e.code];
+        if (nesBtn) {
+          e.preventDefault();
+          state.activeInputs.keyboard.add(nesBtn);
+          syncControllerButtons();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        const nesBtn = KEY_MAP[e.code];
+        if (nesBtn) {
+          state.activeInputs.keyboard.delete(nesBtn);
+          syncControllerButtons();
+        }
+      });
+
+      // Gamepad API Polling (USB / Bluetooth Controllers - zero allocation)
+      function pollGamepads() {
+        if (!navigator.getGamepads) return;
+        const pads = navigator.getGamepads();
+        const padSet = state.activeInputs.gamepad;
+        padSet.clear();
+        let anyConnected = false;
+
+        for (let i = 0; i < pads.length; i++) {
+          const gp = pads[i];
+          if (!gp || !gp.connected) continue;
+          anyConnected = true;
+
+          // Buttons (Standard Mapping)
+          if (gp.buttons[0] && gp.buttons[0].pressed) padSet.add('A');
+          if ((gp.buttons[1] && gp.buttons[1].pressed) || (gp.buttons[2] && gp.buttons[2].pressed)) padSet.add('B');
+          if (gp.buttons[8] && gp.buttons[8].pressed) padSet.add('SELECT');
+          if (gp.buttons[9] && gp.buttons[9].pressed) padSet.add('START');
+          if (gp.buttons[12] && gp.buttons[12].pressed) padSet.add('UP');
+          if (gp.buttons[13] && gp.buttons[13].pressed) padSet.add('DOWN');
+          if (gp.buttons[14] && gp.buttons[14].pressed) padSet.add('LEFT');
+          if (gp.buttons[15] && gp.buttons[15].pressed) padSet.add('RIGHT');
+
+          // Left Analog Stick
+          const axX = gp.axes[0] || 0;
+          const axY = gp.axes[1] || 0;
+          if (axX < -0.35) padSet.add('LEFT');
+          if (axX > 0.35) padSet.add('RIGHT');
+          if (axY < -0.35) padSet.add('UP');
+          if (axY > 0.35) padSet.add('DOWN');
+          break; // Player 1 primary pad
+        }
+
+        if (state.gamepadConnected !== anyConnected) {
+          state.gamepadConnected = anyConnected;
+          els.gamepadBadge.classList.toggle('hidden', !anyConnected);
+        }
+      }
+
+      window.addEventListener('gamepadconnected', () => {
+        state.gamepadConnected = true;
+        els.gamepadBadge.classList.remove('hidden');
+        showToast('Gamepad conectado');
+      });
+      window.addEventListener('gamepaddisconnected', () => {
+        pollGamepads();
+      });
+
+      // ============================================================
+      // 12. MAIN 60 FPS EMULATION LOOP (Steady 60/90/120Hz Pacing)
+      // ============================================================
+      const BASE_FRAME_MS = 1000 / 60.0988;
+
+      function runSingleNesFrame() {
+        state.turboTick++;
+        syncControllerButtons();
+        syncActiveCheats();
+        try {
+          state.nes.frame();
+          flushFrameAudio();
+          state.fpsFrames++;
+          return true;
+        } catch (frameErr) {
+          state.isPaused = true;
+          els.pauseOverlay.classList.remove('hidden');
+          els.pauseOverlay.style.display = 'flex';
+          showToast(`Error del emulador: ${frameErr.message || frameErr}`, 4000);
+          return false;
+        }
+      }
+
+      function mainLoop(now) {
+        requestAnimationFrame(mainLoop);
+
+        // Poll gamepads every frame when connected, or check every 30 frames (~0.5s) when idle
+        state.gamepadPollCounter++;
+        if (state.gamepadConnected || (state.gamepadPollCounter % 30) === 0) {
+          pollGamepads();
+        }
+
+        // Keep Web Audio active if Android briefly suspended it (e.g. Wi-Fi or system event)
+        if (audioCtx && audioCtx.state === 'suspended' && state.isRunning && !state.isPaused && !state.isMuted) {
+          if ((state.gamepadPollCounter & 15) === 0) {
+            audioCtx.resume().catch(() => {});
+          }
+        }
+
+        if (!state.lastFrameTime) state.lastFrameTime = now;
+        const dt = Math.min(now - state.lastFrameTime, 42);
+        state.lastFrameTime = now;
+
+        if (state.isRunning && !state.isPaused && state.nes) {
+          if (state.speed === 1 && dt >= 13.5 && dt <= 22.5) {
+            // Smooth 1:1 VSync lock on 60Hz displays (zero double-frame stutter)
+            state.frameAccumulator = 0;
+            runSingleNesFrame();
+          } else {
+            const stepMs = BASE_FRAME_MS / state.speed;
+            state.frameAccumulator = Math.min(state.frameAccumulator + dt, stepMs * 2.5);
+
+            // At 1x speed, limit mild OS/Wi-Fi hiccups to 1 frame unless deeply behind (> 1.85 frames)
+            const maxFrames = state.speed > 1 ? 3 : (state.frameAccumulator >= stepMs * 1.85 ? 2 : 1);
+            let framesThisTick = 0;
+            while (state.frameAccumulator >= stepMs && framesThisTick < maxFrames) {
+              if (!runSingleNesFrame()) break;
+              state.frameAccumulator -= stepMs;
+              framesThisTick++;
+            }
+          }
+
+          if (state.hasPendingFrame) {
+            presentPendingFrame();
+          }
+        } else {
+          state.frameAccumulator = 0;
+        }
+
+        // Update visible FPS counter every 500ms
+        if (now - state.fpsLastTime >= 500) {
+          const elapsedSec = (now - state.fpsLastTime) / 1000;
+          const fps = state.isRunning && !state.isPaused ? Math.round(state.fpsFrames / elapsedSec) : 0;
+          els.fpsBadge.textContent = `${fps} FPS`;
+          state.fpsFrames = 0;
+          state.fpsLastTime = now;
+        }
+      }
+
+      // ============================================================
+      // 13. VIDEO FILTERS, SPEED, MUTE, PAUSE, SCREENSHOT, ORIENTATION
+      // ============================================================
+      function applyVideoFilter(mode) {
+        state.filter = mode;
+        localStorage.setItem('nes_filter', mode);
+        canvas.classList.remove('filter-pixel', 'filter-smooth', 'filter-crt');
+        els.crtOverlay.classList.remove('active');
+
+        if (mode === 'smooth') {
+          canvas.classList.add('filter-smooth');
+          els.btnFilterPill.textContent = 'Suave';
+        } else if (mode === 'crt') {
+          canvas.classList.add('filter-crt');
+          els.crtOverlay.classList.add('active');
+          els.btnFilterPill.textContent = 'CRT';
+        } else {
+          canvas.classList.add('filter-pixel');
+          els.btnFilterPill.textContent = 'Pixel';
+        }
+
+        document.querySelectorAll('.filter-opt-btn').forEach(b => {
+          const active = b.getAttribute('data-filter') === mode;
+          b.className = `filter-opt-btn py-2 px-1 rounded-lg text-[11px] font-bold border ${
+            active ? 'bg-[#E60012] border-[#FCA5A5] text-white' : 'bg-[#141418] border-[#34343F] text-gray-300'
+          }`;
+        });
+      }
+
+      function applySpeed(spd) {
+        state.speed = spd;
+        els.btnSpeedPill.textContent = `${spd}x`;
+        document.querySelectorAll('.speed-opt-btn').forEach(b => {
+          const active = parseFloat(b.getAttribute('data-speed')) === spd;
+          b.className = `speed-opt-btn py-2 rounded-lg text-xs font-extrabold border ${
+            active ? 'bg-[#E60012] border-[#FCA5A5] text-white' : 'bg-[#141418] border-[#34343F] text-gray-300'
+          }`;
+        });
+      }
+
+      function updateMuteUI() {
+        els.btnMute.textContent = state.isMuted ? '🔇' : '🔊';
+        els.btnMute.classList.toggle('text-red-400', state.isMuted);
+      }
+
+      function toggleMute() {
+        initAudio();
+        state.isMuted = !state.isMuted;
+        localStorage.setItem('nes_muted', state.isMuted ? '1' : '0');
+        resetAudioBuffers();
+        if (workletNode && workletNode.port) {
+          workletNode.port.postMessage({ type: 'mute', muted: state.isMuted });
+        }
+        if (audioCtx) {
+          if (state.isMuted && audioCtx.state === 'running') {
+            audioCtx.suspend().catch(() => {});
+          } else if (!state.isMuted && audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+        }
+        updateMuteUI();
+        showToast(state.isMuted ? 'Audio silenciado' : 'Audio activado');
+      }
+
+      function togglePause(forceState = null) {
+        if (!state.isRunning) return;
+        state.isPaused = forceState !== null ? forceState : !state.isPaused;
+        els.pauseOverlay.classList.toggle('hidden', !state.isPaused);
+        els.pauseOverlay.style.display = state.isPaused ? 'flex' : 'none';
+        els.btnPause.textContent = state.isPaused ? '▶' : '⏸';
+        if (state.isPaused) {
+          resetAudioBuffers();
+          saveStateToSlot('auto', true);
+        } else {
+          state.lastFrameTime = performance.now();
+          state.frameAccumulator = 0;
+          if (audioCtx && audioCtx.state === 'suspended' && !state.isMuted) {
+            audioCtx.resume().catch(() => {});
+          }
+        }
+      }
+
+      function takePngScreenshot() {
+        if (!state.isRunning) {
+          showToast('Carga un juego para capturar pantalla');
+          return;
+        }
+        const safeName = (state.currentRomName || 'nes').replace(/[^a-z0-9_-]/gi, '_');
+        const fileName = `NES_${safeName}_${Date.now()}.png`;
+        const dataUrl = canvas.toDataURL('image/png');
+
+        if (window.AndroidBridge && typeof window.AndroidBridge.savePngScreenshot === 'function') {
+          window.AndroidBridge.savePngScreenshot(dataUrl, fileName);
+          showToast('Captura guardada en Imágenes');
+        } else {
+          const a = document.createElement('a');
+          a.href = dataUrl;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          showToast('Captura PNG descargada');
+        }
+      }
+
+      function toggleFullscreen() {
+        if (window.AndroidBridge && typeof window.AndroidBridge.setFullscreen === 'function') {
+          state.isFullscreen = !state.isFullscreen;
+          window.AndroidBridge.setFullscreen(state.isFullscreen);
+          setTimeout(fitTvBezel, 120);
+          showToast(state.isFullscreen ? 'Pantalla completa activada' : 'Pantalla normal');
+          return;
+        }
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      }
+
+      function applyOrientationMode(mode, notify = false, applyNative = true) {
+        state.orientationMode = mode;
+        state.autoLandscape = mode === 'landscape';
+        localStorage.setItem('nes_orientation_mode', mode);
+        localStorage.setItem('nes_auto_landscape', state.autoLandscape ? '1' : '0');
+
+        const labels = { auto: 'Auto', landscape: 'Horizontal', portrait: 'Vertical' };
+        els.btnProLandscape.textContent = `📱 Orientación: ${labels[mode] || 'Auto'}`;
+        els.btnProLandscape.classList.toggle('border-[#E60012]', mode === 'landscape');
+
+        if (applyNative) {
+          if (window.AndroidBridge && typeof window.AndroidBridge.setOrientationMode === 'function') {
+            window.AndroidBridge.setOrientationMode(mode);
+          } else if (window.AndroidBridge && typeof window.AndroidBridge.setLandscapeMode === 'function') {
+            window.AndroidBridge.setLandscapeMode(mode === 'landscape');
+          } else if (screen.orientation && screen.orientation.lock) {
+            if (mode === 'landscape') screen.orientation.lock('landscape').catch(() => {});
+            else if (mode === 'portrait') screen.orientation.lock('portrait').catch(() => {});
+            else screen.orientation.unlock?.();
+          }
+          setTimeout(fitTvBezel, 120);
+        }
+        if (notify) {
+          showToast(`Orientación: ${labels[mode] || 'Auto'}`);
+        }
+      }
+
+      function applyLandscapeMode(enabled) {
+        applyOrientationMode(enabled ? 'landscape' : 'auto', false);
+      }
+
+      // ============================================================
+      // 14. MODALS & NAVIGATION
+      // ============================================================
+      function openModal(modalEl) {
+        if (state.isRunning && !state.isPaused) {
+          state.pausedBeforeModal = true;
+          togglePause(true);
+        } else {
+          state.pausedBeforeModal = false;
+        }
+        modalEl.classList.add('open');
+      }
+
+      function closeAllModals() {
+        const wasOpen = els.modalLibrary.classList.contains('open') || els.modalPro.classList.contains('open');
+        els.modalLibrary.classList.remove('open');
+        els.modalPro.classList.remove('open');
+        if (wasOpen && state.pausedBeforeModal && state.isRunning) {
+          state.pausedBeforeModal = false;
+          togglePause(false);
+        }
+      }
+
+      function exitGameToMenu() {
+        if (!state.isRunning) return false;
+
+        if (state.currentRomId && state.nes) {
+          void saveStateToSlot('auto', true);
+        }
+
+        state.isRunning = false;
+        state.isPaused = false;
+        state.pausedBeforeModal = false;
+        state.currentRomId = null;
+        state.currentRomName = '';
+        state.latestFrameBuffer = null;
+        state.hasPendingFrame = false;
+        state.hasDrawnAnyFrame = false;
+        state.frameAccumulator = 0;
+        state.turboAHeld = false;
+        state.turboBHeld = false;
+        state.activeInputs.touch.clear();
+        state.activeInputs.keyboard.clear();
+        state.activeInputs.gamepad.clear();
+        state.appliedButtonState.clear();
+        document.querySelectorAll('.pressed').forEach(el => el.classList.remove('pressed'));
+
+        resetAudioBuffers();
+        if (audioCtx && audioCtx.state === 'running') {
+          audioCtx.suspend().catch(() => {});
+        }
+
+        state.cheats = [];
+        rebuildActiveCheatCaches();
+        renderCheatsList();
+
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, 256, 240);
+
+        els.modalLibrary.classList.remove('open');
+        els.modalPro.classList.remove('open');
+        els.pauseOverlay.classList.add('hidden');
+        els.pauseOverlay.style.display = 'none';
+        els.emptyOverlay.classList.remove('hidden');
+        els.emptyOverlay.style.display = 'flex';
+        els.romTitleBadge.textContent = 'Sin ROM';
+        els.romTitleBadge.classList.add('hidden');
+        els.savestateRomLabel.textContent = 'Sin ROM activa';
+        els.fpsBadge.textContent = '0 FPS';
+        els.btnPause.textContent = '⏸';
+
+        if (state.isFullscreen && window.AndroidBridge && typeof window.AndroidBridge.setFullscreen === 'function') {
+          state.isFullscreen = false;
+          window.AndroidBridge.setFullscreen(false);
+          setTimeout(fitTvBezel, 120);
+        }
+
+        void refreshLibraryUI();
+        void refreshSaveStatesUI();
+        showToast('Volviste al menú principal', 1800);
+        return true;
+      }
+
+      window.__nesCloseModals = () => {
+        if (els.modalLibrary.classList.contains('open') || els.modalPro.classList.contains('open')) {
+          closeAllModals();
+          return true;
+        }
+        return false;
+      };
+
+      window.__nesHandleBack = () => {
+        if (els.modalLibrary.classList.contains('open') || els.modalPro.classList.contains('open')) {
+          closeAllModals();
+          return true;
+        }
+        if (state.isRunning) {
+          return exitGameToMenu();
+        }
+        return false;
+      };
+
+      // ============================================================
+      // 15. RESPONSIVE BEZEL SIZING & EVENT WIRING
+      // ============================================================
+      const screenStageEl = document.getElementById('screen-stage');
+      const tvBezelEl = document.getElementById('tv-bezel');
+
+      function fitTvBezel() {
+        if (!screenStageEl || !tvBezelEl) return;
+        const availW = screenStageEl.clientWidth;
+        const availH = screenStageEl.clientHeight;
+        if (availW <= 0 || availH <= 0) return;
+
+        const targetRatio = 256 / 240;
+        let w = availW;
+        let h = Math.floor(w / targetRatio);
+        if (h > availH) {
+          h = availH;
+          w = Math.floor(h * targetRatio);
+        }
+        tvBezelEl.style.width = `${Math.max(128, w)}px`;
+        tvBezelEl.style.height = `${Math.max(120, h)}px`;
+      }
+
+      if (typeof ResizeObserver !== 'undefined' && screenStageEl) {
+        new ResizeObserver(() => fitTvBezel()).observe(screenStageEl);
+      }
+      window.addEventListener('resize', () => {
+        fitTvBezel();
+        setTimeout(fitTvBezel, 100);
+      });
+      window.addEventListener('orientationchange', () => {
+        fitTvBezel();
+        setTimeout(fitTvBezel, 140);
+      });
+
+      // Lifecycle hooks to prevent black screen or audio glitches when rotating or returning from background
+      window.__onAppPause = () => {
+        resetAudioBuffers();
+        if (audioCtx && audioCtx.state === 'running') {
+          audioCtx.suspend().catch(() => {});
+        }
+      };
+
+      window.__onAppResume = () => {
+        fitTvBezel();
+        setTimeout(fitTvBezel, 120);
+        state.lastFrameTime = performance.now();
+        state.frameAccumulator = 0;
+        if (state.isRunning && state.hasDrawnAnyFrame) {
+          ctx.putImageData(imageData, 0, 0);
+        }
+        if (audioCtx && audioCtx.state === 'suspended' && !state.isMuted && !state.isPaused) {
+          audioCtx.resume().catch(() => {});
+        }
+      };
+
+      window.addEventListener('error', (ev) => {
+        if (ev && ev.message) showToast(`Aviso: ${ev.message}`, 3000);
+      });
+
+      window.__onNativeRomReady = async () => {
+        if (!window.AndroidBridge || typeof window.AndroidBridge.consumePendingRom !== 'function') return;
+        try {
+          const rawJson = window.AndroidBridge.consumePendingRom();
+          if (!rawJson) return;
+          const payload = JSON.parse(rawJson);
+          if (payload.error) {
+            showLibraryError(payload.error);
+            showToast(payload.error, 3800);
+            return;
+          }
+          const bin = atob(payload.base64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) {
+            bytes[i] = bin.charCodeAt(i);
+          }
+          await loadRomBytes(bytes, payload.fileName || 'juego.nes', true, bin);
+        } catch (err) {
+          const msg = err.message || 'No se pudo cargar la ROM seleccionada.';
+          showLibraryError(msg);
+          showToast(msg, 3800);
+        }
+      };
+
+      const triggerImport = () => {
+        initAudio();
+        if (window.AndroidBridge && typeof window.AndroidBridge.pickRomFile === 'function') {
+          window.AndroidBridge.pickRomFile();
+          return;
+        }
+        els.romFileInput.value = '';
+        els.romFileInput.click();
+      };
+
+      document.getElementById('btn-hero-import').addEventListener('click', triggerImport);
+      document.getElementById('btn-modal-import').addEventListener('click', triggerImport);
+      document.getElementById('btn-hero-sample').addEventListener('click', () => {
+        initAudio();
+        loadExampleHomebrewRom();
+      });
+      document.getElementById('btn-modal-sample').addEventListener('click', () => {
+        initAudio();
+        loadExampleHomebrewRom();
+      });
+
+      els.romFileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) handleImportedFile(file);
+      });
+
+      document.getElementById('btn-open-library').addEventListener('click', () => {
+        refreshLibraryUI();
+        openModal(els.modalLibrary);
+      });
+      document.getElementById('btn-open-pro').addEventListener('click', () => {
+        refreshSaveStatesUI();
+        renderCheatsList();
+        openModal(els.modalPro);
+      });
+
+      document.querySelectorAll('.modal-close').forEach(btn => {
+        btn.addEventListener('click', closeAllModals);
+      });
+      [els.modalLibrary, els.modalPro].forEach(modal => {
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) closeAllModals();
+        });
+      });
+
+      els.btnMute.addEventListener('click', toggleMute);
+      els.btnPause.addEventListener('click', () => togglePause());
+      document.getElementById('btn-rotate').addEventListener('click', () => {
+        const order = ['auto', 'landscape', 'portrait'];
+        const next = order[(order.indexOf(state.orientationMode) + 1) % order.length];
+        applyOrientationMode(next, true);
+      });
+      document.getElementById('btn-resume-overlay').addEventListener('click', () => togglePause(false));
+      document.getElementById('btn-quicksave-overlay').addEventListener('click', () => saveStateToSlot('1'));
+      document.getElementById('btn-exit-menu-overlay').addEventListener('click', () => exitGameToMenu());
+      document.getElementById('btn-pro-exit-menu').addEventListener('click', () => {
+        if (!exitGameToMenu()) {
+          closeAllModals();
+          showToast('Ya estás en el menú principal');
+        }
+      });
+      document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen);
+      document.getElementById('btn-pro-fullscreen').addEventListener('click', toggleFullscreen);
+      document.getElementById('btn-screenshot-pill').addEventListener('click', takePngScreenshot);
+      document.getElementById('btn-pro-screenshot').addEventListener('click', takePngScreenshot);
+
+      document.getElementById('btn-pro-landscape').addEventListener('click', () => {
+        const order = ['auto', 'landscape', 'portrait'];
+        const next = order[(order.indexOf(state.orientationMode) + 1) % order.length];
+        applyOrientationMode(next, true);
+      });
+
+      document.getElementById('btn-pro-reset').addEventListener('click', () => {
+        if (!state.isRunning || !state.nes) return;
+        resetAudioBuffers();
+        state.nes.reset();
+        hookGameGenieMapper();
+        closeAllModals();
+        showToast('Consola reiniciada');
+      });
+
+      els.btnSpeedPill.addEventListener('click', () => {
+        const order = [1, 1.5, 2];
+        const next = order[(order.indexOf(state.speed) + 1) % order.length];
+        applySpeed(next);
+        showToast(`Velocidad ${next}x`);
+      });
+
+      els.btnFilterPill.addEventListener('click', () => {
+        const order = ['pixel', 'smooth', 'crt'];
+        const next = order[(order.indexOf(state.filter) + 1) % order.length];
+        applyVideoFilter(next);
+      });
+
+      document.querySelectorAll('.filter-opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => applyVideoFilter(btn.getAttribute('data-filter')));
+      });
+
+      document.querySelectorAll('.speed-opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => applySpeed(parseFloat(btn.getAttribute('data-speed'))));
+      });
+
+      // Add Manual Game Genie / VCT / Hex Cheats
+      document.getElementById('btn-add-cheat').addEventListener('click', () => {
+        els.cheatError.classList.add('hidden');
+        const rawText = els.cheatInput.value.trim();
+        if (!rawText) return;
+        const tokens = rawText.split(/[\s,;]+/).filter(Boolean);
+        try {
+          for (const tok of tokens) {
+            const vctCodes = parseVctTokenToCodes(tok);
+            if (vctCodes.length > 0) {
+              state.cheats.push({
+                id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                name: tok.toUpperCase(),
+                gameName: '',
+                enabled: true,
+                source: 'manual',
+                codes: vctCodes
+              });
+            } else {
+              const decoded = decodeGameGenieCode(tok);
+              state.cheats.push({
+                id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                name: decoded.rawCode,
+                gameName: '',
+                enabled: true,
+                source: 'manual',
+                codes: [decoded]
+              });
+            }
+          }
+          els.cheatInput.value = '';
+          saveCheatsForRom();
+          hookGameGenieMapper();
+          renderCheatsList();
+          showToast('Cheat aplicado');
+        } catch (err) {
+          els.cheatError.textContent = err.message;
+          els.cheatError.classList.remove('hidden');
+        }
+      });
+
+      // Bulk Cheat Controls
+      els.btnGameCheatsEnableAll.addEventListener('click', () => {
+        state.cheats.forEach(c => { c.enabled = true; });
+        saveCheatsForRom();
+        hookGameGenieMapper();
+        renderCheatsList();
+        showToast('Todos los trucos del juego activados');
+      });
+      els.btnGameCheatsDisableAll.addEventListener('click', () => {
+        state.cheats.forEach(c => { c.enabled = false; });
+        saveCheatsForRom();
+        hookGameGenieMapper();
+        renderCheatsList();
+        showToast('Todos los trucos del juego desactivados');
+      });
+
+      // Auto-save on tab switch / background
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && state.isRunning && state.currentRomId) {
+          resetAudioBuffers();
+          saveStateToSlot('auto', true);
+        }
+      });
+
+      // Boot sequence: instant first paint & defer IndexedDB reads after frame 1
+      fitTvBezel();
+      applyVideoFilter(state.filter);
+      applySpeed(1);
+      updateMuteUI();
+      applyOrientationMode(state.orientationMode, false, state.orientationMode !== 'auto');
+      requestAnimationFrame(mainLoop);
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          void refreshLibraryUI();
+          void refreshSaveStatesUI();
+          renderCheatsList();
+        }, 60);
+      });
+    })();
+  </script>
+</body>
+</html>

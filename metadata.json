@@ -1,0 +1,6 @@
+{
+  "name": "NES Player Pro",
+  "description": "Emulador real de NES 8-bit en el navegador con jsnes, controles táctiles, Gamepad API, Save States, filtros CRT y cheats Game Genie.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
